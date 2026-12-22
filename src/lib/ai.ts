@@ -1,25 +1,68 @@
-import { getSettings } from "./db";
-import type { AppSettings } from "./types";
+import { getSettings, logTokenUsage } from "./db";
+import type { AIProviderType, AppSettings } from "./types";
 
 export interface AICompletionOptions {
   system: string;
   prompt: string;
+  action?: string;
   jsonMode?: boolean;
   temperature?: number;
   settingsOverride?: Partial<AppSettings>;
 }
 
+interface RawAIResult {
+  text: string;
+  promptTokens: number;
+  completionTokens: number;
+  model: string;
+}
+
+function estimateTokens(text: string): number {
+  return Math.max(1, Math.ceil(text.length / 4));
+}
+
+function estimateCostUsd(
+  provider: AIProviderType,
+  model: string,
+  promptTokens: number,
+  completionTokens: number
+): number {
+  if (provider === "ollama") return 0;
+  const m = model.toLowerCase();
+  // Approximate USD per 1M tokens (input / output)
+  let inPerM = 0.25;
+  let outPerM = 1.0;
+  if (provider === "gemini" || m.includes("gemini")) {
+    inPerM = m.includes("pro") ? 1.25 : 0.15;
+    outPerM = m.includes("pro") ? 5.0 : 0.6;
+  } else if (m.includes("gpt-4o-mini")) {
+    inPerM = 0.15;
+    outPerM = 0.6;
+  } else if (m.includes("gpt-4o")) {
+    inPerM = 2.5;
+    outPerM = 10.0;
+  } else if (provider === "anthropic" || m.includes("claude")) {
+    inPerM = 3.0;
+    outPerM = 15.0;
+  }
+  return (promptTokens / 1_000_000) * inPerM + (completionTokens / 1_000_000) * outPerM;
+}
+
 export async function callAI(options: AICompletionOptions): Promise<string> {
   const settings = { ...getSettings(), ...(options.settingsOverride || {}) };
   const temperature = options.temperature ?? 0.25;
+  const startedAt = Date.now();
 
+  let result: RawAIResult;
   switch (settings.aiProvider) {
     case "ollama":
-      return callOllama(settings, options.system, options.prompt, options.jsonMode, temperature);
+      result = await callOllama(settings, options.system, options.prompt, options.jsonMode, temperature);
+      break;
     case "gemini":
-      return callGemini(settings, options.system, options.prompt, options.jsonMode, temperature);
+      result = await callGemini(settings, options.system, options.prompt, options.jsonMode, temperature);
+      break;
     case "openai":
-      return callOpenAICompatible(
+      result = await callOpenAICompatible(
         settings.openaiBaseUrl || "https://api.openai.com/v1",
         settings.openaiApiKey,
         settings.openaiModel || "gpt-4o-mini",
@@ -28,8 +71,9 @@ export async function callAI(options: AICompletionOptions): Promise<string> {
         options.jsonMode,
         temperature
       );
+      break;
     case "openrouter":
-      return callOpenAICompatible(
+      result = await callOpenAICompatible(
         "https://openrouter.ai/api/v1",
         settings.openrouterApiKey,
         settings.openrouterModel || "anthropic/claude-3.5-sonnet",
@@ -38,11 +82,38 @@ export async function callAI(options: AICompletionOptions): Promise<string> {
         options.jsonMode,
         temperature
       );
+      break;
     case "anthropic":
-      return callAnthropic(settings, options.system, options.prompt, temperature);
+      result = await callAnthropic(settings, options.system, options.prompt, temperature);
+      break;
     default:
       throw new Error(`Unsupported AI provider: ${settings.aiProvider}`);
   }
+
+  const durationMs = Date.now() - startedAt;
+  const promptTokens = result.promptTokens || estimateTokens(`${options.system}\n${options.prompt}`);
+  const completionTokens = result.completionTokens || estimateTokens(result.text);
+  const totalTokens = promptTokens + completionTokens;
+  const isFreeLocal = settings.aiProvider === "ollama";
+  const cost = estimateCostUsd(settings.aiProvider, result.model, promptTokens, completionTokens);
+
+  try {
+    logTokenUsage({
+      action: options.action || "ai_call",
+      provider: settings.aiProvider,
+      model: result.model,
+      promptTokens,
+      completionTokens,
+      totalTokens,
+      estimatedCostUsd: cost,
+      isFreeLocal,
+      durationMs,
+    });
+  } catch {
+    // Non-fatal telemetry error
+  }
+
+  return result.text;
 }
 
 async function callOllama(
@@ -51,7 +122,7 @@ async function callOllama(
   prompt: string,
   jsonMode?: boolean,
   temperature = 0.25
-): Promise<string> {
+): Promise<RawAIResult> {
   const baseUrl = (settings.ollamaUrl || "http://localhost:11434").replace(/\/$/, "");
   const model = settings.ollamaModel || "llama3.1:latest";
 
@@ -76,8 +147,17 @@ async function callOllama(
       `Ollama error (${res.status}): ${text || "Make sure Ollama is running locally (ollama serve)."}`
     );
   }
-  const data = (await res.json()) as { message?: { content?: string } };
-  return data.message?.content?.trim() || "";
+  const data = (await res.json()) as {
+    message?: { content?: string };
+    prompt_eval_count?: number;
+    eval_count?: number;
+  };
+  return {
+    text: data.message?.content?.trim() || "",
+    promptTokens: Number(data.prompt_eval_count || 0),
+    completionTokens: Number(data.eval_count || 0),
+    model,
+  };
 }
 
 async function callGemini(
@@ -86,9 +166,9 @@ async function callGemini(
   prompt: string,
   jsonMode?: boolean,
   temperature = 0.25
-): Promise<string> {
+): Promise<RawAIResult> {
   if (!settings.geminiApiKey) {
-    throw new Error("Gemini API key is not configured. Add it in Settings or .env.");
+    throw new Error("Gemini API key is not configured. Add it in Settings or the Startup Modal.");
   }
   const model = settings.geminiModel || "gemini-2.5-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -114,8 +194,14 @@ async function callGemini(
   }
   const data = (await res.json()) as {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
+    usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
   };
-  return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+  return {
+    text: data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "",
+    promptTokens: Number(data.usageMetadata?.promptTokenCount || 0),
+    completionTokens: Number(data.usageMetadata?.candidatesTokenCount || 0),
+    model,
+  };
 }
 
 async function callOpenAICompatible(
@@ -126,9 +212,9 @@ async function callOpenAICompatible(
   prompt: string,
   jsonMode?: boolean,
   temperature = 0.25
-): Promise<string> {
+): Promise<RawAIResult> {
   if (!apiKey) {
-    throw new Error("API key is not configured for OpenAI/OpenRouter. Add it in Settings or .env.");
+    throw new Error("API key is not configured for OpenAI/OpenRouter. Add it in Settings.");
   }
   const url = `${baseUrl.replace(/\/$/, "")}/chat/completions`;
   const res = await fetch(url, {
@@ -154,8 +240,14 @@ async function callOpenAICompatible(
   }
   const data = (await res.json()) as {
     choices?: { message?: { content?: string } }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number };
   };
-  return data.choices?.[0]?.message?.content?.trim() || "";
+  return {
+    text: data.choices?.[0]?.message?.content?.trim() || "",
+    promptTokens: Number(data.usage?.prompt_tokens || 0),
+    completionTokens: Number(data.usage?.completion_tokens || 0),
+    model,
+  };
 }
 
 async function callAnthropic(
@@ -163,10 +255,11 @@ async function callAnthropic(
   system: string,
   prompt: string,
   temperature = 0.25
-): Promise<string> {
+): Promise<RawAIResult> {
   if (!settings.anthropicApiKey) {
-    throw new Error("Anthropic API key is not configured. Add it in Settings or .env.");
+    throw new Error("Anthropic API key is not configured. Add it in Settings.");
   }
+  const model = settings.anthropicModel || "claude-3-5-sonnet-latest";
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -175,7 +268,7 @@ async function callAnthropic(
       "anthropic-version": "2023-06-01",
     },
     body: JSON.stringify({
-      model: settings.anthropicModel || "claude-3-5-sonnet-latest",
+      model,
       max_tokens: 4096,
       temperature,
       system,
@@ -187,8 +280,16 @@ async function callAnthropic(
     const text = await res.text();
     throw new Error(`Anthropic API error (${res.status}): ${text}`);
   }
-  const data = (await res.json()) as { content?: { text?: string }[] };
-  return data.content?.[0]?.text?.trim() || "";
+  const data = (await res.json()) as {
+    content?: { text?: string }[];
+    usage?: { input_tokens?: number; output_tokens?: number };
+  };
+  return {
+    text: data.content?.[0]?.text?.trim() || "",
+    promptTokens: Number(data.usage?.input_tokens || 0),
+    completionTokens: Number(data.usage?.output_tokens || 0),
+    model,
+  };
 }
 
 export async function callAIJson<T>(options: AICompletionOptions): Promise<T> {
@@ -198,11 +299,9 @@ export async function callAIJson<T>(options: AICompletionOptions): Promise<T> {
 
 export function extractJson<T>(raw: string): T {
   const trimmed = raw.trim();
-  // Try direct parse first
   try {
     return JSON.parse(trimmed) as T;
   } catch {
-    // Strip markdown fences
     const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
     if (fenced?.[1]) {
       try {
@@ -211,7 +310,6 @@ export function extractJson<T>(raw: string): T {
         // continue
       }
     }
-    // Find first { ... } or [ ... ]
     const firstBrace = trimmed.indexOf("{");
     const lastBrace = trimmed.lastIndexOf("}");
     if (firstBrace !== -1 && lastBrace > firstBrace) {
@@ -226,10 +324,19 @@ export async function listOllamaModels(ollamaUrl?: string): Promise<string[]> {
     /\/$/,
     ""
   );
-  const res = await fetch(`${baseUrl}/api/tags`, { method: "GET" });
-  if (!res.ok) {
-    throw new Error(`Could not connect to Ollama at ${baseUrl}`);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2500);
+  try {
+    const res = await fetch(`${baseUrl}/api/tags`, {
+      method: "GET",
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      throw new Error(`Could not connect to Ollama at ${baseUrl}`);
+    }
+    const data = (await res.json()) as { models?: { name: string }[] };
+    return (data.models || []).map((m) => m.name);
+  } finally {
+    clearTimeout(timeout);
   }
-  const data = (await res.json()) as { models?: { name: string }[] };
-  return (data.models || []).map((m) => m.name);
 }

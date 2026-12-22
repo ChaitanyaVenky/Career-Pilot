@@ -2,6 +2,9 @@
   "name": "careerpilot",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "main": "desktop/main.js",
   "scripts": {
     "dev": "next dev",

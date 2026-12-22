@@ -10,10 +10,14 @@ import type {
   JobRecord,
   JobStatus,
   ResumeEvaluation,
+  TokenUsageRecord,
+  TokenUsageSummary,
   UserProfile,
 } from "./types";
 
-const DATA_DIR = process.env.CAREERPILOT_DATA_DIR || path.join(process.cwd(), "data");
+const DATA_DIR =
+  process.env.CAREERPILOT_DATA_DIR ||
+  (process.env.VERCEL ? "/tmp/careerpilot-data" : path.join(process.cwd(), "data"));
 const DB_PATH = path.join(DATA_DIR, "careerpilot.db");
 
 let dbInstance: DatabaseSync | null = null;
@@ -100,6 +104,20 @@ export function getDb(): DatabaseSync {
       created_at TEXT NOT NULL,
       FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE SET NULL
     );
+
+    CREATE TABLE IF NOT EXISTS token_usage (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      action TEXT NOT NULL,
+      provider TEXT NOT NULL,
+      model TEXT NOT NULL,
+      prompt_tokens INTEGER NOT NULL DEFAULT 0,
+      completion_tokens INTEGER NOT NULL DEFAULT 0,
+      total_tokens INTEGER NOT NULL DEFAULT 0,
+      estimated_cost_usd REAL NOT NULL DEFAULT 0,
+      is_free_local INTEGER NOT NULL DEFAULT 0,
+      duration_ms INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
   `);
 
   dbInstance = db;
@@ -107,7 +125,9 @@ export function getDb(): DatabaseSync {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  aiProvider: (process.env.AI_PROVIDER as AppSettings["aiProvider"]) || "ollama",
+  aiProvider:
+    (process.env.AI_PROVIDER as AppSettings["aiProvider"]) ||
+    (process.env.VERCEL ? "gemini" : "ollama"),
   ollamaUrl: process.env.OLLAMA_URL || "http://localhost:11434",
   ollamaModel: process.env.OLLAMA_MODEL || "llama3.1:latest",
   geminiApiKey: process.env.GEMINI_API_KEY || "",
@@ -571,5 +591,67 @@ export function createEmailLog(entry: Omit<EmailLogRecord, "id" | "createdAt">):
     ...entry,
     id: Number(res.lastInsertRowid),
     createdAt: now,
+  };
+}
+
+export function logTokenUsage(entry: Omit<TokenUsageRecord, "id" | "createdAt">): void {
+  const db = getDb();
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO token_usage (action, provider, model, prompt_tokens, completion_tokens, total_tokens, estimated_cost_usd, is_free_local, duration_ms, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    entry.action,
+    entry.provider,
+    entry.model,
+    entry.promptTokens,
+    entry.completionTokens,
+    entry.totalTokens,
+    entry.estimatedCostUsd,
+    entry.isFreeLocal ? 1 : 0,
+    entry.durationMs,
+    now
+  );
+}
+
+export function getTokenUsageSummary(): TokenUsageSummary {
+  const db = getDb();
+  const todayPrefix = new Date().toISOString().slice(0, 10);
+
+  const totals = db
+    .prepare(
+      "SELECT COUNT(*) as calls, COALESCE(SUM(total_tokens), 0) as tokens, COALESCE(SUM(estimated_cost_usd), 0) as cost FROM token_usage"
+    )
+    .get() as { calls: number; tokens: number; cost: number };
+
+  const today = db
+    .prepare(
+      "SELECT COALESCE(SUM(total_tokens), 0) as tokens, COALESCE(SUM(estimated_cost_usd), 0) as cost FROM token_usage WHERE created_at LIKE ?"
+    )
+    .get(`${todayPrefix}%`) as { tokens: number; cost: number };
+
+  const rows = db
+    .prepare("SELECT * FROM token_usage ORDER BY id DESC LIMIT 12")
+    .all() as Record<string, unknown>[];
+
+  return {
+    totalCalls: Number(totals?.calls || 0),
+    totalTokens: Number(totals?.tokens || 0),
+    todayTokens: Number(today?.tokens || 0),
+    totalCostUsd: Number(Number(totals?.cost || 0).toFixed(5)),
+    todayCostUsd: Number(Number(today?.cost || 0).toFixed(5)),
+    recentLogs: rows.map((r) => ({
+      id: Number(r.id),
+      action: String(r.action),
+      provider: String(r.provider),
+      model: String(r.model),
+      promptTokens: Number(r.prompt_tokens),
+      completionTokens: Number(r.completion_tokens),
+      totalTokens: Number(r.total_tokens),
+      estimatedCostUsd: Number(r.estimated_cost_usd),
+      isFreeLocal: Number(r.is_free_local) === 1,
+      durationMs: Number(r.duration_ms),
+      createdAt: String(r.created_at),
+    })),
   };
 }

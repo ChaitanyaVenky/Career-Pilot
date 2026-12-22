@@ -420,11 +420,29 @@ async function searchAdzuna(
   });
 }
 
+const SEARCH_CACHE = new Map<
+  string,
+  { expiresAt: number; data: { jobs: DiscoveredJob[]; sourceCounts: Record<string, number>; errors: string[] } }
+>();
+const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes — protects rate limits for 10+ concurrent users
+
 export async function searchAllSources(params: SearchJobsParams): Promise<{
   jobs: DiscoveredJob[];
   sourceCounts: Record<string, number>;
   errors: string[];
+  cached?: boolean;
 }> {
+  const cacheKey = JSON.stringify({
+    q: params.query.trim().toLowerCase(),
+    l: (params.location || "").trim().toLowerCase(),
+    s: [...params.sources].sort(),
+    n: params.limitPerSource ?? 10,
+  });
+  const hit = SEARCH_CACHE.get(cacheKey);
+  if (hit && hit.expiresAt > Date.now()) {
+    return { ...hit.data, cached: true };
+  }
+
   const limit = params.limitPerSource ?? 10;
   const jobs: DiscoveredJob[] = [];
   const sourceCounts: Record<string, number> = {};
@@ -462,7 +480,11 @@ export async function searchAllSources(params: SearchJobsParams): Promise<{
     }
   });
 
-  return { jobs, sourceCounts, errors };
+  const result = { jobs, sourceCounts, errors };
+  if (jobs.length > 0) {
+    SEARCH_CACHE.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, data: result });
+  }
+  return { ...result, cached: false };
 }
 
 export async function fetchJobPageText(url: string): Promise<{ title: string; text: string; applyEmail: string }> {

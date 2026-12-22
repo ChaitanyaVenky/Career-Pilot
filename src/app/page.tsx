@@ -17,6 +17,7 @@ import {
   Settings,
   Sparkles,
   Wand2,
+  Zap,
 } from "lucide-react";
 import type {
   ApplicationRecord,
@@ -25,12 +26,14 @@ import type {
   JobPreferences,
   JobRecord,
   ResumeEvaluation,
+  SystemStatus,
   UserProfile,
 } from "@/lib/types";
 import { JobsView } from "@/components/JobsView";
 import { PipelineEmailView } from "@/components/PipelineEmailView";
 import { ProfileView } from "@/components/ProfileView";
 import { SettingsView } from "@/components/SettingsView";
+import { StartupSetupModal } from "@/components/StartupSetupModal";
 import { TailorView } from "@/components/TailorView";
 
 type TabId = "dashboard" | "profile" | "jobs" | "tailor" | "pipeline" | "settings";
@@ -47,15 +50,18 @@ export default function HomePage() {
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [applications, setApplications] = useState<ApplicationRecord[]>([]);
   const [emails, setEmails] = useState<EmailLogRecord[]>([]);
+  const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
+  const [showSetupModal, setShowSetupModal] = useState(false);
   const [selectedTailorJobId, setSelectedTailorJobId] = useState<number | null>(null);
 
   const loadAll = useCallback(async () => {
-    const [sRes, pRes, prRes, jRes, eRes] = await Promise.all([
+    const [sRes, pRes, prRes, jRes, eRes, sysRes] = await Promise.all([
       fetch("/api/settings").then((r) => r.json()),
       fetch("/api/profile").then((r) => r.json()),
       fetch("/api/preferences").then((r) => r.json()),
       fetch("/api/jobs").then((r) => r.json()),
       fetch("/api/emails").then((r) => r.json()),
+      fetch("/api/system/status").then((r) => r.json()),
     ]);
     setSettings(sRes.settings);
     setProfile(pRes.profile);
@@ -64,6 +70,10 @@ export default function HomePage() {
     setJobs(jRes.jobs || []);
     setApplications(jRes.applications || []);
     setEmails(eRes.emails || []);
+    setSystemStatus(sysRes);
+    if (sysRes?.needsOnboarding) {
+      setShowSetupModal(true);
+    }
     setLoading(false);
   }, []);
 
@@ -305,6 +315,19 @@ export default function HomePage() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
+                {systemStatus && (
+                  <button
+                    onClick={() => setShowSetupModal(true)}
+                    className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition tabular-nums"
+                    title="View token consumption, PC specs, and API limits"
+                  >
+                    <Zap className="w-3.5 h-3.5 text-amber-500" />
+                    {systemStatus.tokenUsage.todayTokens.toLocaleString()} tokens today ·{" "}
+                    {settings.aiProvider === "ollama"
+                      ? "Free Local"
+                      : `$${systemStatus.tokenUsage.todayCostUsd.toFixed(4)}`}
+                  </button>
+                )}
                 <button
                   onClick={() => setTab("profile")}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-sm font-medium shadow-2xs transition"
@@ -637,6 +660,19 @@ export default function HomePage() {
           <SettingsView settings={settings} onSettingsUpdated={(s) => setSettings(s)} />
         )}
       </main>
+
+      {/* Startup Onboarding, Hardware Check & Token Estimator Modal */}
+      {showSetupModal && systemStatus && (
+        <StartupSetupModal
+          status={systemStatus}
+          settings={settings}
+          onClose={() => setShowSetupModal(false)}
+          onSaved={async (updated) => {
+            setSettings(updated);
+            await loadAll();
+          }}
+        />
+      )}
 
       {/* Mobile Bottom Navigation Bar (Native App Feel on Android) */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-1 py-1.5 grid grid-cols-6">

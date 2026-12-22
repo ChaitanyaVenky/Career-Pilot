@@ -56,10 +56,10 @@ export interface UserProfile {
 }
 
 export interface ResumeEvaluation {
-  overallScore: number; // 0-100
-  atsScore: number; // 0-100
-  impactScore: number; // 0-100
-  clarityScore: number; // 0-100
+  overallScore: number;
+  atsScore: number;
+  impactScore: number;
+  clarityScore: number;
   verdict: string;
   strengths: string[];
   issues: {
@@ -110,7 +110,7 @@ export interface AppSettings {
   adzunaAppId: string;
   adzunaAppKey: string;
   adzunaCountry: string;
-  atsCompanyBoards: string; // comma-separated e.g. greenhouse:stripe,lever:netflix,ashby:linear
+  atsCompanyBoards: string;
   smtpHost: string;
   smtpPort: string;
   smtpUser: string;
@@ -130,8 +130,8 @@ export type JobStatus =
   | "skipped";
 
 export interface JobEvaluation {
-  tierScore: number; // 1.0 - 5.0 (career-ops rubric)
-  matchPercent: number; // 0 - 100
+  tierScore: number;
+  matchPercent: number;
   recommendation: "Apply Now" | "Tailor & Apply" | "Worth Considering" | "Skip";
   summary: string;
   matchedSkills: string[];
@@ -200,7 +200,7 @@ export interface AtsReport {
 }
 
 export interface ReviewerCritique {
-  score: number; // 0-100
+  score: number;
   verdict: string;
   strengths: string[];
   improvements: string[];
@@ -253,4 +253,63 @@ export interface EmailLogRecord {
   nextSteps: string[];
   draftedReply: string;
   createdAt: string;
+}
+
+export interface TokenUsageRecord {
+  id: number;
+  action: string;
+  provider: string;
+  model: string;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  estimatedCostUsd: number;
+  isFreeLocal: boolean;
+  durationMs: number;
+  createdAt: string;
+}
+
+export interface TokenUsageSummary {
+  totalCalls: number;
+  totalTokens: number;
+  todayTokens: number;
+  totalCostUsd: number;
+  todayCostUsd: number;
+  recentLogs: TokenUsageRecord[];
+}
+
+export interface SystemStatus {
+  runtimeMode: "cloud_vercel" | "local_pc";
+  hardware: {
+    totalRamGb: number;
+    freeRamGb: number;
+    cpuCores: number;
+    platform: string;
+    ollamaSuitable: boolean;
+    recommendedModel: string;
+    suitabilityReason: string;
+  };
+  ollama: {
+    reachable: boolean;
+    url: string;
+    installedModels: string[];
+    hasSuitableModel: boolean;
+  };
+  activeProvider: AIProviderType;
+  aiReady: boolean;
+  needsOnboarding: boolean;
+  tokenUsage: TokenUsageSummary;
+  tokenEstimates: {
+    action: string;
+    label: string;
+    estimatedTokens: number;
+    estimatedTimeLocal: string;
+    estimatedTimeCloud: string;
+  }[];
+  jobBoardCapacity: {
+    source: string;
+    auth: string;
+    rateLimit: string;
+    tenUserNotes: string;
+  }[];
 }
