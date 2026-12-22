@@ -1,0 +1,22 @@
+appId: com.careerpilot.desktop
+productName: CareerPilot
+directories:
+  output: dist-desktop
+files:
+  - desktop/main.js
+  - package.json
+extraResources:
+  - from: .next/standalone
+    to: standalone
+  - from: .next/static
+    to: standalone/.next/static
+  - from: public
+    to: standalone/public
+win:
+  target:
+    - portable
+    - nsis
+  artifactName: "${productName}-${version}-Windows-${target}.${ext}"
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

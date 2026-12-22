@@ -1,0 +1,16 @@
+{
+  "name": "CareerPilot — AI Job Search & Resume Command Center",
+  "short_name": "CareerPilot",
+  "description": "Local-first AI resume evaluator, job finder, ATS resume tailor, and application tracker.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#4F46E5",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

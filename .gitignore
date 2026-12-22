@@ -1,0 +1,9 @@
+node_modules/
+.next/
+data/
+dist-desktop/
+mobile/node_modules/
+mobile/android/
+.env
+.env.local
+*.log
