@@ -19,6 +19,12 @@ Upload your resume once, let CareerPilot audit your ATS readiness, discover matc
 
 ---
 
+## 🌐 3 Ways to Use CareerPilot
+
+1. **Windows Desktop App (`.exe`)** — 100% local SQLite + Ollama (free/private) or Cloud API key.
+2. **Android Companion App (`.apk`)** — Connects directly to your Windows PC running CareerPilot over Wi-Fi/Tailscale.
+3. **Cloud Web App (Vercel)** — Open **[careerpilot-one-pearl.vercel.app](https://careerpilot-one-pearl.vercel.app)** from any device, paste your own **Google Gemini (free tier)**, OpenAI, Anthropic, or OpenRouter API key, and search/tailor jobs immediately. *(Note: On serverless Vercel, `/tmp` SQLite storage is ephemeral per instance and resets on cold starts — best for single-user testing or quick cloud sessions.)*
+
 ## 📦 Download Windows `.exe` & Android `.apk`
 
 Pre-built binaries are automatically built and published on the **[GitHub Releases](../../releases)** page:

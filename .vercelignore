@@ -1,0 +1,12 @@
+dist-desktop/
+node_modules/
+.next/
+data/
+mobile/
+.git/
+*.exe
+*.apk
+*.db
+*.db-shm
+*.db-wal
+*.log
