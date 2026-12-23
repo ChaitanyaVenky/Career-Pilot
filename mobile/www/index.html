@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>CareerPilot Mobile</title>
+    <title>Career Pilot Mobile</title>
     <style>
       body {
         margin: 0;
@@ -26,25 +26,29 @@
         width: 100%;
         box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
       }
-      .badge {
-        display: inline-block;
-        background: #eef2ff;
-        color: #4338ca;
-        font-size: 11px;
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .brand img {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+      }
+      .brand-title {
+        font-size: 18px;
         font-weight: 700;
-        padding: 4px 10px;
-        border-radius: 999px;
-        margin-bottom: 10px;
+        color: #0f172a;
+      }
+      .brand-sub {
+        font-size: 11px;
+        color: #64748b;
       }
       h1 {
         margin: 0 0 8px;
-        font-size: 20px;
-      }
-      p {
-        margin: 0 0 14px;
-        font-size: 13px;
-        color: #475569;
-        line-height: 1.5;
+        font-size: 17px;
       }
       .notice {
         background: #f1f5f9;
@@ -82,9 +86,15 @@
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
+        margin-bottom: 8px;
+      }
+      .btn-secondary {
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
       }
       .hint {
-        margin-top: 12px;
+        margin-top: 8px;
         font-size: 11px;
         color: #64748b;
         line-height: 1.45;
@@ -93,23 +103,31 @@
   </head>
   <body>
     <div class="card">
-      <span class="badge">CareerPilot Android Companion</span>
-      <h1>Connect to Your Windows PC</h1>
-      <div class="notice">
-        <strong>How the APK Works (No Cloud Required):</strong><br />
-        1. Open <strong>CareerPilot</strong> (Windows <code>.exe</code>) on your PC.<br />
-        2. On the PC dashboard, copy the <strong>Android APK Connect URL</strong> (example:
-        <code>http://192.168.1.10:3847</code>).<br />
-        3. Make sure your phone and PC are on the <strong>same Wi-Fi</strong> (or Tailscale), then
-        paste the URL below and tap Connect.<br />
-        4. All your SQLite data, resume, jobs, and AI (local Ollama or your API key) stay on your PC.
+      <div class="brand">
+        <img src="icon-192.png" alt="Career Pilot" />
+        <div>
+          <div class="brand-title">Career Pilot</div>
+          <div class="brand-sub">Android Companion · Same Full Features</div>
+        </div>
       </div>
-      <label for="url">CareerPilot PC URL</label>
+      <h1>Choose How to Connect</h1>
+      <div class="notice">
+        <strong>Option 1 — Windows PC Bridge (Free Ollama or PC Key):</strong><br />
+        Keep Career Pilot open on your Windows PC on the same Wi-Fi (or Tailscale) and enter its
+        URL below (example: <code>http://192.168.1.10:3847</code>).<br /><br />
+        <strong>Option 2 — Cloud Mode (Bring Your Own API Key):</strong><br />
+        Tap below to open Career Pilot Cloud, sign in with Google to save your resume &amp; jobs, and
+        use your own Gemini / OpenAI / Claude / OpenRouter API key — even when your PC is off.
+      </div>
+      <label for="url">Windows PC Career Pilot URL</label>
       <input id="url" type="url" placeholder="http://192.168.1.10:3847" />
-      <button id="connectBtn" class="btn">Connect & Open CareerPilot</button>
+      <button id="connectBtn" class="btn">Connect to Windows PC</button>
+      <button id="cloudBtn" class="btn btn-secondary">
+        Use Cloud Mode (BYOK API Key + Google Sign-In)
+      </button>
       <p class="hint">
-        Your last connected URL is saved automatically. If Windows Firewall asks for permission when
-        opening CareerPilot.exe, allow Private Networks so your phone can reach port 3847.
+        Token consumption per transaction is shown in both modes. Your last used URL is saved
+        automatically.
       </p>
     </div>
     <script>
@@ -125,6 +143,9 @@
       }
 
       document.getElementById("connectBtn").addEventListener("click", () => go(input.value));
+      document
+        .getElementById("cloudBtn")
+        .addEventListener("click", () => go("https://careerpilot-one-pearl.vercel.app"));
     </script>
   </body>
 </html>

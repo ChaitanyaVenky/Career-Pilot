@@ -30,10 +30,11 @@ nsis:
   artifactName: "${productName}-${version}-Windows-Setup.${ext}"
   installerIcon: build/icon.ico
   uninstallerIcon: build/icon.ico
+  include: build/installer.nsh
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: CareerPilot
-  uninstallDisplayName: CareerPilot
+  shortcutName: Career Pilot
+  uninstallDisplayName: Career Pilot

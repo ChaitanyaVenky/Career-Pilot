@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import {
-  AlertTriangle,
   CheckCircle2,
   Cpu,
   CreditCard,
@@ -11,10 +10,10 @@ import {
   KeyRound,
   Loader2,
   Monitor,
-  Sparkles,
   X,
   Zap,
 } from "lucide-react";
+import { saveByokSettings } from "@/lib/byok";
 import type { AIProviderType, AppSettings, SystemStatus } from "@/lib/types";
 
 interface StartupSetupModalProps {
@@ -56,6 +55,8 @@ export function StartupSetupModal({
       if (provider === "anthropic") patch.anthropicApiKey = apiKey.trim();
       if (provider === "openrouter") patch.openrouterApiKey = apiKey.trim();
 
+      saveByokSettings(patch);
+
       const res = await fetch("/api/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -78,16 +79,19 @@ export function StartupSetupModal({
         {/* Header */}
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-white" />
-            </div>
+            <img
+              src="/icon-192.png"
+              alt="Career Pilot"
+              className="w-8 h-8 rounded-lg object-cover shrink-0 shadow-xs"
+            />
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                CareerPilot — System Check & AI Setup
+                Career Pilot — AI Key Setup &amp; Token Usage
               </h2>
               <p className="text-xs text-slate-500">
-                Local-first Windows EXE & Android companion. Check your PC specs, pick local Ollama
-                (free) or a cloud API key, and review token estimates.
+                {isCloud
+                  ? "Bring your own cloud API key (Gemini free tier, OpenAI, Claude, or OpenRouter). Keys stay privately in your browser."
+                  : "Local-first Windows desktop mode. Use free local Ollama or your own cloud API key."}
               </p>
             </div>
           </div>
@@ -100,23 +104,8 @@ export function StartupSetupModal({
         </div>
 
         <div className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
-          {/* Storage Persistence Notice */}
-          {isCloud ? (
-            <div className="p-3.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 text-xs flex items-start gap-2.5">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <div className="space-y-0.5">
-                <div className="font-bold text-amber-900">
-                  Web App Notice: Data Is Not Permanently Stored on Vercel
-                </div>
-                <p className="leading-relaxed">
-                  Uploaded resumes, tailored cover letters, application counts, and API keys are
-                  only held temporarily in this serverless session. Export your files before
-                  closing, or use the <strong>Windows Desktop (.exe)</strong> for permanent local
-                  storage that continues where you left off.
-                </p>
-              </div>
-            </div>
-          ) : (
+          {/* Local Storage Info (Windows EXE only) */}
+          {!isCloud && (
             <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-950 text-xs flex items-start gap-2.5">
               <HardDrive className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
@@ -124,12 +113,11 @@ export function StartupSetupModal({
                   Permanent Windows Local Storage Enabled
                 </div>
                 <p className="leading-relaxed">
-                  Everything you upload or generate (resume, tailored cover letters, jobs, applied
-                  count, emails) is automatically saved to{" "}
+                  Everything you upload or generate stays locally on your PC at{" "}
                   <code className="px-1 py-0.5 rounded bg-white border border-emerald-200">
                     {status.storage.dataDir}
-                  </code>{" "}
-                  so you can resume anytime.
+                  </code>
+                  .
                 </p>
               </div>
             </div>

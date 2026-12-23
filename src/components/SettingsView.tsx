@@ -1,7 +1,17 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Cpu, KeyRound, Loader2, Mail, RefreshCw, Search } from "lucide-react";
+import {
+  CheckCircle2,
+  Cpu,
+  ExternalLink,
+  KeyRound,
+  Loader2,
+  Mail,
+  RefreshCw,
+  Search,
+} from "lucide-react";
+import { saveByokSettings } from "@/lib/byok";
 import type { AIProviderType, AppSettings } from "@/lib/types";
 
 interface SettingsViewProps {
@@ -11,6 +21,14 @@ interface SettingsViewProps {
 
 const INPUT_CLS =
   "w-full rounded-lg bg-white border border-slate-200 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 focus:outline-none";
+
+const PROVIDER_LINKS: Record<AIProviderType, { label: string; url: string }> = {
+  ollama: { label: "Download Ollama (Free)", url: "https://ollama.com/download" },
+  gemini: { label: "Get Free Gemini Key", url: "https://aistudio.google.com/apikey" },
+  openai: { label: "Get OpenAI Key", url: "https://platform.openai.com/api-keys" },
+  anthropic: { label: "Get Claude Key", url: "https://console.anthropic.com/settings/keys" },
+  openrouter: { label: "Get OpenRouter Key", url: "https://openrouter.ai/keys" },
+};
 
 export function SettingsView({ settings, onSettingsUpdated }: SettingsViewProps) {
   const [form, setForm] = useState<AppSettings>(settings);
@@ -44,6 +62,26 @@ export function SettingsView({ settings, onSettingsUpdated }: SettingsViewProps)
     setSaving(true);
     setBanner(null);
     try {
+      // Save BYOK keys privately in the user's browser localStorage as well
+      saveByokSettings({
+        aiProvider: form.aiProvider,
+        geminiApiKey: form.geminiApiKey,
+        geminiModel: form.geminiModel,
+        openaiApiKey: form.openaiApiKey,
+        openaiBaseUrl: form.openaiBaseUrl,
+        openaiModel: form.openaiModel,
+        anthropicApiKey: form.anthropicApiKey,
+        anthropicModel: form.anthropicModel,
+        openrouterApiKey: form.openrouterApiKey,
+        openrouterModel: form.openrouterModel,
+        jsearchApiKey: form.jsearchApiKey,
+        jsearchHost: form.jsearchHost,
+        adzunaAppId: form.adzunaAppId,
+        adzunaAppKey: form.adzunaAppKey,
+        adzunaCountry: form.adzunaCountry,
+        atsCompanyBoards: form.atsCompanyBoards,
+      });
+
       const res = await fetch("/api/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -52,7 +90,10 @@ export function SettingsView({ settings, onSettingsUpdated }: SettingsViewProps)
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to save");
       onSettingsUpdated(data.settings);
-      setBanner({ type: "ok", text: "Settings saved locally to SQLite!" });
+      setBanner({
+        type: "ok",
+        text: "Settings saved! Your API keys stay private to your device/browser.",
+      });
     } catch (err) {
       setBanner({ type: "err", text: err instanceof Error ? err.message : "Failed to save" });
     } finally {
@@ -82,13 +123,15 @@ export function SettingsView({ settings, onSettingsUpdated }: SettingsViewProps)
     }
   }
 
+  const activeLink = PROVIDER_LINKS[form.aiProvider];
+
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Settings, AI Providers & API Keys</h1>
         <p className="text-sm text-slate-600">
-          Use local Ollama models for 100% free & private operation (zero API key needed), or
-          connect Gemini, OpenAI, Anthropic, or OpenRouter API keys.
+          Bring your own API key (Google Gemini free tier, OpenAI, Claude, or OpenRouter) — or run
+          local Ollama models 100% free &amp; private on Windows.
         </p>
       </div>
 
@@ -111,21 +154,35 @@ export function SettingsView({ settings, onSettingsUpdated }: SettingsViewProps)
             <Cpu className="w-4 h-4 text-indigo-600" />
             AI Model Provider
           </h2>
-          <button
-            onClick={handleTestAI}
-            disabled={testing}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold text-emerald-800"
-          >
-            {testing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
-            Test AI Connection
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={activeLink.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold text-indigo-700"
+            >
+              {activeLink.label} <ExternalLink className="w-3 h-3" />
+            </a>
+            <button
+              onClick={handleTestAI}
+              disabled={testing}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold text-emerald-800"
+            >
+              {testing ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              )}
+              Test AI Connection
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {(
             [
-              ["ollama", "Ollama (Local)"],
               ["gemini", "Google Gemini"],
+              ["ollama", "Ollama (Local)"],
               ["openai", "OpenAI"],
               ["anthropic", "Anthropic"],
               ["openrouter", "OpenRouter"],
@@ -295,16 +352,60 @@ export function SettingsView({ settings, onSettingsUpdated }: SettingsViewProps)
         )}
       </div>
 
-      {/* Job Search Sources Card */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-4">
-        <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-          <Search className="w-4 h-4 text-emerald-600" />
-          Job Discovery Boards & Optional Aggregator Keys
-        </h2>
-
+      {/* Job Search Sources Card — Ordered by Highest Volume & Usefulness First */}
+      <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-5">
         <div>
-          <label className="block text-xs font-medium text-slate-600 mb-1">
-            Public ATS Company Boards (Free, No Key — format: greenhouse:slug, lever:slug, ashby:slug)
+          <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+            <Search className="w-4 h-4 text-emerald-600" />
+            Job Discovery Boards &amp; API Keys (Ordered: Most Useful First)
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Sources are ranked from highest job volume and easiest setup at the top. Click the
+            links to visit each website and grab your free API key.
+          </p>
+        </div>
+
+        {/* #1 Top Free Direct ATS & Job Boards */}
+        <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-600 text-white mr-2">
+                #1 Best · Free
+              </span>
+              <span className="text-sm font-semibold text-slate-900">
+                Public ATS Boards + Remotive / Arbeitnow / Himalayas
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <a
+                href="https://remotive.com"
+                target="_blank"
+                rel="noreferrer"
+                className="text-indigo-600 font-semibold hover:underline inline-flex items-center gap-0.5"
+              >
+                Remotive <ExternalLink className="w-3 h-3" />
+              </a>
+              <a
+                href="https://www.arbeitnow.com"
+                target="_blank"
+                rel="noreferrer"
+                className="text-indigo-600 font-semibold hover:underline inline-flex items-center gap-0.5"
+              >
+                Arbeitnow <ExternalLink className="w-3 h-3" />
+              </a>
+              <a
+                href="https://himalayas.app"
+                target="_blank"
+                rel="noreferrer"
+                className="text-indigo-600 font-semibold hover:underline inline-flex items-center gap-0.5"
+              >
+                Himalayas <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          </div>
+          <label className="block text-xs font-medium text-slate-600">
+            Zero API key needed. Add direct company boards (format: <code>greenhouse:slug</code>,{" "}
+            <code>lever:slug</code>, <code>ashby:slug</code>)
           </label>
           <input
             value={form.atsCompanyBoards}
@@ -313,48 +414,107 @@ export function SettingsView({ settings, onSettingsUpdated }: SettingsViewProps)
           />
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">
-              JSearch API Key (Optional — LinkedIn/Indeed/Glassdoor)
-            </label>
-            <input
-              type="password"
-              value={form.jsearchApiKey}
-              onChange={(e) => setForm({ ...form, jsearchApiKey: e.target.value })}
-              placeholder="RapidAPI or OpenWeb Ninja key"
-              className={INPUT_CLS}
-            />
+        {/* #2 JSearch — Highest Aggregator Volume */}
+        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-600 text-white mr-2">
+                #2 Most Jobs
+              </span>
+              <span className="text-sm font-semibold text-slate-900">
+                JSearch (LinkedIn, Indeed, Glassdoor &amp; ZipRecruiter)
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <a
+                href="https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch"
+                target="_blank"
+                rel="noreferrer"
+                className="text-indigo-600 font-semibold hover:underline inline-flex items-center gap-0.5"
+              >
+                Get RapidAPI Key <ExternalLink className="w-3 h-3" />
+              </a>
+              <a
+                href="https://www.openwebninja.com/api/jsearch"
+                target="_blank"
+                rel="noreferrer"
+                className="text-indigo-600 font-semibold hover:underline inline-flex items-center gap-0.5"
+              >
+                Get OpenWeb Ninja Key <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">JSearch Host</label>
-            <select
-              value={form.jsearchHost}
-              onChange={(e) =>
-                setForm({ ...form, jsearchHost: e.target.value as "rapidapi" | "openwebninja" })
-              }
-              className={INPUT_CLS}
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                JSearch API Key (Optional)
+              </label>
+              <input
+                type="password"
+                value={form.jsearchApiKey}
+                onChange={(e) => setForm({ ...form, jsearchApiKey: e.target.value })}
+                placeholder="Paste RapidAPI or OpenWeb Ninja key"
+                className={INPUT_CLS}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">JSearch Host</label>
+              <select
+                value={form.jsearchHost}
+                onChange={(e) =>
+                  setForm({ ...form, jsearchHost: e.target.value as "rapidapi" | "openwebninja" })
+                }
+                className={INPUT_CLS}
+              >
+                <option value="rapidapi">RapidAPI</option>
+                <option value="openwebninja">OpenWeb Ninja</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* #3 Adzuna Global Jobs */}
+        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-700 text-white mr-2">
+                #3 Global Free Tier
+              </span>
+              <span className="text-sm font-semibold text-slate-900">
+                Adzuna Global Jobs (250 free requests/day)
+              </span>
+            </div>
+            <a
+              href="https://developer.adzuna.com/signup"
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-indigo-600 font-semibold hover:underline inline-flex items-center gap-0.5"
             >
-              <option value="rapidapi">RapidAPI</option>
-              <option value="openwebninja">OpenWeb Ninja</option>
-            </select>
+              Get Adzuna App ID &amp; Key <ExternalLink className="w-3 h-3" />
+            </a>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Adzuna App ID (Optional)</label>
-            <input
-              value={form.adzunaAppId}
-              onChange={(e) => setForm({ ...form, adzunaAppId: e.target.value })}
-              className={INPUT_CLS}
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Adzuna App Key (Optional)</label>
-            <input
-              type="password"
-              value={form.adzunaAppKey}
-              onChange={(e) => setForm({ ...form, adzunaAppKey: e.target.value })}
-              className={INPUT_CLS}
-            />
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Adzuna App ID (Optional)
+              </label>
+              <input
+                value={form.adzunaAppId}
+                onChange={(e) => setForm({ ...form, adzunaAppId: e.target.value })}
+                className={INPUT_CLS}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Adzuna App Key (Optional)
+              </label>
+              <input
+                type="password"
+                value={form.adzunaAppKey}
+                onChange={(e) => setForm({ ...form, adzunaAppKey: e.target.value })}
+                className={INPUT_CLS}
+              />
+            </div>
           </div>
         </div>
       </div>

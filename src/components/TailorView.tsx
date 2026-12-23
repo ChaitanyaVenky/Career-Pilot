@@ -26,7 +26,6 @@ interface TailorViewProps {
   selectedJobId: number | null;
   onSelectJob: (id: number) => void;
   onRefresh: () => Promise<void>;
-  onGoToPipeline: () => void;
 }
 
 export function TailorView({
@@ -35,7 +34,6 @@ export function TailorView({
   selectedJobId,
   onSelectJob,
   onRefresh,
-  onGoToPipeline,
 }: TailorViewProps) {
   const activeJobId = selectedJobId ?? jobs[0]?.id ?? null;
   const activeJob = jobs.find((j) => j.id === activeJobId) || null;
@@ -127,10 +125,9 @@ export function TailorView({
     await fetch(`/api/jobs/${activeJob.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "applied" }),
+      body: JSON.stringify({ status: activeJob.status === "applied" ? "tailored" : "applied" }),
     });
     await onRefresh();
-    onGoToPipeline();
   }
 
   if (jobs.length === 0) {
@@ -359,10 +356,14 @@ export function TailorView({
               )}
               <button
                 onClick={handleMarkApplied}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold text-indigo-700"
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${
+                  activeJob?.status === "applied"
+                    ? "bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-800"
+                    : "bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-700"
+                }`}
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                Mark Applied → Pipeline
+                {activeJob?.status === "applied" ? "Applied ✓" : "Mark as Applied"}
               </button>
             </div>
           </div>
@@ -428,7 +429,7 @@ export function TailorView({
                   <div className="text-xs text-slate-500">
                     Detected Apply Email:{" "}
                     <span className="text-slate-900 font-semibold">
-                      {activeJob?.applyEmail || "None found — apply via portal or enter in Pipeline tab"}
+                      {activeJob?.applyEmail || "None found — apply using the official portal link in the How to Apply tab"}
                     </span>
                   </div>
                   <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-sm">

@@ -1,6 +1,6 @@
 {
   "name": "careerpilot",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Local-first AI job search & resume command center for Windows (.exe) and Android (.apk).",
   "author": "Venkata Chaitanya",
   "private": true,

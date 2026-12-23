@@ -13,17 +13,12 @@ import {
   FileUp,
   HardDrive,
   Home,
-  KeyRound,
   Loader2,
   LogOut,
-  MailCheck,
-  Monitor,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   Settings,
-  Smartphone,
-  Sparkles,
   Wand2,
   Zap,
 } from "lucide-react";
@@ -38,7 +33,6 @@ import type {
   UserProfile,
 } from "@/lib/types";
 import { JobsView } from "@/components/JobsView";
-import { PipelineEmailView } from "@/components/PipelineEmailView";
 import { ProfileView } from "@/components/ProfileView";
 import { SettingsView } from "@/components/SettingsView";
 import { StartupSetupModal } from "@/components/StartupSetupModal";
@@ -52,8 +46,9 @@ import {
   type User,
 } from "@/lib/firebase";
 import { loadCloudSnapshot, saveCloudSnapshot } from "@/lib/cloud-sync";
+import { loadByokSettings } from "@/lib/byok";
 
-type TabId = "dashboard" | "profile" | "jobs" | "tailor" | "pipeline" | "settings";
+type TabId = "dashboard" | "profile" | "jobs" | "tailor" | "settings";
 
 export default function HomePage() {
   const [tab, setTab] = useState<TabId>("dashboard");
@@ -83,7 +78,8 @@ export default function HomePage() {
       fetch("/api/emails").then((r) => r.json()),
       fetch("/api/system/status").then((r) => r.json()),
     ]);
-    setSettings(sRes.settings);
+    const byok = loadByokSettings();
+    setSettings({ ...sRes.settings, ...byok });
     setProfile(pRes.profile);
     setEvaluation(pRes.evaluation);
     setPreferences(prRes.preferences);
@@ -179,7 +175,7 @@ export default function HomePage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-slate-600 gap-3">
         <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
-        <span className="text-sm font-medium">Loading CareerPilot...</span>
+        <span className="text-sm font-medium">Loading Career Pilot...</span>
       </div>
     );
   }
@@ -225,13 +221,6 @@ export default function HomePage() {
       shortLabel: "Tailor",
       icon: Wand2,
       badge: tailoredCount > 0 ? String(tailoredCount) : undefined,
-    },
-    {
-      id: "pipeline",
-      label: "Apply & Emails",
-      shortLabel: "Pipeline",
-      icon: MailCheck,
-      badge: appliedCount > 0 ? String(appliedCount) : undefined,
     },
     { id: "settings", label: "Settings & AI", shortLabel: "Settings", icon: Settings },
   ];
@@ -281,22 +270,24 @@ export default function HomePage() {
         }`;
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#F8FAFC] text-[#0F172A]">
+    <div className="min-h-screen md:h-screen md:overflow-hidden flex flex-col md:flex-row bg-[#F8FAFC] text-[#0F172A]">
       {/* Desktop Collapsible Left Sidebar */}
       <aside
-        className={`hidden md:flex flex-col justify-between shrink-0 bg-white border-r border-slate-200 transition-all duration-200 ${
+        className={`hidden md:flex md:h-full md:overflow-y-auto flex-col justify-between shrink-0 bg-white border-r border-slate-200 transition-all duration-200 ${
           sidebarCollapsed ? "w-[76px] p-3" : "w-[248px] p-4"
         }`}
       >
         <div className="space-y-6">
           <div className="flex items-center justify-between px-1.5">
             <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 shadow-xs">
-                <Sparkles className="w-4 h-4 text-white" />
-              </div>
+              <img
+                src="/icon-192.png"
+                alt="Career Pilot"
+                className="w-8 h-8 rounded-lg object-cover shrink-0 shadow-xs"
+              />
               {!sidebarCollapsed && (
                 <div className="truncate">
-                  <div className="font-bold text-slate-900 text-sm leading-tight">CareerPilot</div>
+                  <div className="font-bold text-slate-900 text-sm leading-tight">Career Pilot</div>
                   <div className="text-[11px] text-slate-500">AI Job Command Center</div>
                 </div>
               )}
@@ -377,10 +368,12 @@ export default function HomePage() {
       {/* Mobile Top Bar */}
       <header className="md:hidden sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center">
-            <Sparkles className="w-3.5 h-3.5 text-white" />
-          </div>
-          <span className="font-bold text-slate-900 text-sm">CareerPilot</span>
+          <img
+            src="/icon-192.png"
+            alt="Career Pilot"
+            className="w-7 h-7 rounded-lg object-cover shrink-0"
+          />
+          <span className="font-bold text-slate-900 text-sm">Career Pilot</span>
         </div>
         <div className="flex items-center gap-1.5">
           {systemStatus && (
@@ -403,8 +396,9 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Main Fluid Canvas */}
-      <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 overflow-y-auto max-w-[1360px] mx-auto w-full">
+      {/* Main Fluid Canvas (Single Scroll Pane) */}
+      <main className="flex-1 md:min-h-0 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 overflow-y-auto">
+        <div className="max-w-[1360px] mx-auto w-full">
         {tab === "dashboard" && (
           <div className="space-y-6">
             {/* Welcoming Top Header with Primary & Secondary CTAs */}
@@ -413,7 +407,7 @@ export default function HomePage() {
                 <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
                   {profile.fullName
                     ? `Welcome back, ${profile.fullName.split(" ")[0]}`
-                    : "Welcome to CareerPilot"}
+                    : "Welcome to Career Pilot"}
                 </h1>
                 <p className="text-sm text-slate-600 mt-1">
                   Your local-first AI career workspace. Upload your resume, discover matching jobs,
@@ -491,29 +485,19 @@ export default function HomePage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-2xl bg-amber-50 border border-amber-300 p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950">
-                    <div className="flex items-start gap-3 flex-1 min-w-[240px]">
-                      <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                      <div className="space-y-1">
-                        <div className="font-bold text-sm text-amber-900">
-                          Guest Session — Sign In with Google to Save Permanently
-                        </div>
-                        <p className="leading-relaxed">
-                          Without signing in, uploaded resumes, tailored cover letters, and applied
-                          counts are cleared when the browser/serverless session ends. Sign in with
-                          Google to store everything permanently in Firebase (free Spark plan), or
-                          use the <strong>Windows Desktop (.exe)</strong> for 100% offline local
-                          storage.
-                        </p>
-                        {syncMessage && (
-                          <p className="text-[11px] font-medium text-amber-800">{syncMessage}</p>
-                        )}
-                      </div>
+                  <div className="rounded-2xl bg-white border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
+                    <div className="flex items-center gap-2.5 flex-1 min-w-[240px]">
+                      <Cloud className="w-4 h-4 text-indigo-600 shrink-0" />
+                      <span>
+                        <strong>Sign in with Google</strong> to save and restore your resume,
+                        tailored cover letters, jobs, and applied count across sessions.
+                        {syncMessage ? ` (${syncMessage})` : ""}
+                      </span>
                     </div>
                     <button
                       onClick={handleGoogleSignIn}
                       disabled={syncState === "syncing"}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold shrink-0"
+                      className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold shrink-0"
                     >
                       {syncState === "syncing" ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -673,134 +657,6 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-
-            {/* Always-Visible System Requirements, AI Setup & EXE/APK Guide */}
-            {systemStatus && (
-              <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                      <Monitor className="w-4 h-4 text-indigo-600" />
-                      System Requirements, AI Setup & Device Guide
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Shown on every load — everything needed to run CareerPilot locally on your PC
-                      (EXE) and connect your phone (APK), with no cloud hosting required.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full border ${
-                        systemStatus.aiReady
-                          ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                          : "bg-amber-50 text-amber-800 border-amber-200"
-                      }`}
-                    >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          systemStatus.aiReady ? "bg-emerald-500" : "bg-amber-500"
-                        }`}
-                      />
-                      {systemStatus.aiReady ? "AI Ready" : "AI Setup Needed"}
-                    </span>
-                    <button
-                      onClick={() => setShowSetupModal(true)}
-                      className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition"
-                    >
-                      Configure AI / Token Guide
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                  {/* Your PC Detected */}
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                    <div className="flex items-center gap-1.5 font-semibold text-slate-900">
-                      <Cpu className="w-3.5 h-3.5 text-indigo-600" />
-                      Your PC Detected
-                    </div>
-                    <div className="text-slate-700 font-medium truncate" title={systemStatus.hardware.cpuModel}>
-                      {systemStatus.hardware.cpuModel}
-                    </div>
-                    <div className="text-slate-600 tabular-nums">
-                      {systemStatus.hardware.cpuCores} Threads · {systemStatus.hardware.totalRamGb} GB RAM (
-                      {systemStatus.hardware.freeRamGb} GB free) · {systemStatus.hardware.arch}
-                    </div>
-                    <div className={systemStatus.hardware.ollamaSuitable ? "text-emerald-700 font-medium" : "text-amber-700 font-medium"}>
-                      {systemStatus.hardware.ollamaSuitable
-                        ? `Ollama OK → ${systemStatus.hardware.recommendedModel}`
-                        : "Use Cloud API Key (low RAM)"}
-                    </div>
-                  </div>
-
-                  {/* Option 1: Free Local AI (Ollama) */}
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                    <div className="flex items-center gap-1.5 font-semibold text-slate-900">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      Option 1: Free Local AI (Ollama)
-                    </div>
-                    <div className="text-slate-600">
-                      <strong>Min:</strong> 8 GB RAM, 4+ CPU cores (<code>llama3.2:3b</code>)
-                    </div>
-                    <div className="text-slate-600">
-                      <strong>Best:</strong> 16 GB+ RAM, 8+ cores (<code>llama3.1:latest</code>)
-                    </div>
-                    <div className="text-slate-500">
-                      Status:{" "}
-                      <strong className={systemStatus.ollama.reachable ? "text-emerald-700" : "text-slate-700"}>
-                        {systemStatus.ollama.reachable
-                          ? `Connected (${systemStatus.ollama.installedModels.length} model${
-                              systemStatus.ollama.installedModels.length === 1 ? "" : "s"
-                            })`
-                          : "Not running locally"}
-                      </strong>
-                    </div>
-                  </div>
-
-                  {/* Option 2: Cloud API Key */}
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                    <div className="flex items-center gap-1.5 font-semibold text-slate-900">
-                      <KeyRound className="w-3.5 h-3.5 text-amber-600" />
-                      Option 2: API Key (Any PC)
-                    </div>
-                    <div className="text-slate-600">
-                      Works on any PC with low RAM or no GPU. Fastest response (1–5s per action).
-                    </div>
-                    <div className="text-slate-600">
-                      Supports <strong>Gemini (free tier)</strong>, OpenAI, Anthropic, OpenRouter.
-                    </div>
-                    <button
-                      onClick={() => setTab("settings")}
-                      className="text-indigo-600 font-semibold hover:underline"
-                    >
-                      Add or change API key →
-                    </button>
-                  </div>
-
-                  {/* Windows EXE + Android APK */}
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                    <div className="flex items-center gap-1.5 font-semibold text-slate-900">
-                      <Smartphone className="w-3.5 h-3.5 text-indigo-600" />
-                      Windows EXE + Android APK
-                    </div>
-                    <div className="text-slate-600">
-                      No cloud server needed. Keep the Windows EXE open on the same Wi-Fi to use the
-                      Android APK.
-                    </div>
-                    {systemStatus.lanUrls && systemStatus.lanUrls.length > 0 ? (
-                      <div className="text-slate-700">
-                        APK URL:{" "}
-                        <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[11px]">
-                          {systemStatus.lanUrls[0]}
-                        </code>
-                      </div>
-                    ) : (
-                      <div className="text-slate-500">Connect Wi-Fi to show LAN URL for APK.</div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
 
             {/* Split Main Workspace: Left (~65%) Recommended Jobs | Right (~35%) Quick Resume Health */}
             <div className="grid lg:grid-cols-12 gap-6 items-start">
@@ -989,26 +845,13 @@ export default function HomePage() {
             selectedJobId={selectedTailorJobId}
             onSelectJob={(id) => setSelectedTailorJobId(id)}
             onRefresh={loadAll}
-            onGoToPipeline={() => setTab("pipeline")}
-          />
-        )}
-
-        {tab === "pipeline" && (
-          <PipelineEmailView
-            jobs={jobs}
-            applications={applications}
-            emails={emails}
-            onRefresh={loadAll}
-            onOpenTailor={(jobId) => {
-              setSelectedTailorJobId(jobId);
-              setTab("tailor");
-            }}
           />
         )}
 
         {tab === "settings" && (
           <SettingsView settings={settings} onSettingsUpdated={(s) => setSettings(s)} />
         )}
+        </div>
       </main>
 
       {/* Startup Onboarding, Hardware Check & Token Estimator Modal */}
@@ -1025,7 +868,7 @@ export default function HomePage() {
       )}
 
       {/* Mobile Bottom Navigation Bar (Native App Feel on Android) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-1 py-1.5 grid grid-cols-6">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-1 py-1.5 grid grid-cols-5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;

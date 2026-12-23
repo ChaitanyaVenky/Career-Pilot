@@ -15,10 +15,18 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "CareerPilot — AI Job Search & Resume Command Center",
+  title: "Career Pilot — AI Job Search & Resume Command Center",
   description:
-    "Evaluate your resume, discover matching jobs, generate fact-grounded tailored resumes & cover letters, and track applications locally with Ollama or cloud AI.",
+    "Evaluate your resume, discover matching jobs, generate fact-grounded tailored resumes & cover letters, and track applications locally with Ollama or your own cloud AI key.",
   manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/icon-192.png",
+  },
 };
 
 export const viewport: Viewport = {
