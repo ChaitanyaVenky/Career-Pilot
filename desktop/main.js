@@ -1,6 +1,7 @@
-const { app, BrowserWindow, shell } = require("electron");
+const { app, BrowserWindow, dialog, shell } = require("electron");
 const path = require("path");
 const http = require("http");
+const fs = require("fs");
 const { spawn } = require("child_process");
 
 const PORT = process.env.CAREERPILOT_PORT || 3847;
@@ -8,6 +9,7 @@ const HOSTNAME = process.env.CAREERPILOT_HOST || "0.0.0.0";
 const SERVER_URL = `http://127.0.0.1:${PORT}`;
 let serverProcess = null;
 let mainWindow = null;
+let serverErrorLog = "";
 
 function waitForServer(url, retries = 60) {
   return new Promise((resolve, reject) => {
@@ -51,12 +53,25 @@ function startEmbeddedServer() {
   });
 
   serverProcess.stdout?.on("data", (d) => console.log("[server]", d.toString().trim()));
-  serverProcess.stderr?.on("data", (d) => console.error("[server]", d.toString().trim()));
+  serverProcess.stderr?.on("data", (d) => {
+    const msg = d.toString().trim();
+    console.error("[server]", msg);
+    serverErrorLog = (serverErrorLog + "\n" + msg).slice(-2000);
+  });
 }
 
 async function createWindow() {
-  startEmbeddedServer();
-  await waitForServer(SERVER_URL);
+  try {
+    startEmbeddedServer();
+    await waitForServer(SERVER_URL);
+  } catch (err) {
+    dialog.showErrorBox(
+      "CareerPilot Failed to Start",
+      `${err instanceof Error ? err.message : String(err)}\n${serverErrorLog ? `\nServer log:\n${serverErrorLog}` : ""}`
+    );
+    app.quit();
+    return;
+  }
 
   mainWindow = new BrowserWindow({
     width: 1360,
