@@ -16,7 +16,9 @@ win:
   target:
     - portable
     - nsis
-  artifactName: "${productName}-${version}-Windows-${target}.${ext}"
+portable:
+  artifactName: "${productName}-${version}-Windows-Portable.${ext}"
 nsis:
+  artifactName: "${productName}-${version}-Windows-Setup.${ext}"
   oneClick: false
   allowToChangeInstallationDirectory: true

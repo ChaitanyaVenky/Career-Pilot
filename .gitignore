@@ -7,3 +7,5 @@ mobile/android/
 .env
 .env.local
 *.log
+
+.vercel
