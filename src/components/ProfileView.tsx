@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -48,9 +48,22 @@ export function ProfileView({
   const [dealbreakersInput, setDealbreakersInput] = useState(preferences.dealbreakers.join(", "));
 
   const [busy, setBusy] = useState<string | null>(null);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const [message, setMessage] = useState<{ type: "ok" | "err" | "warn"; text: string } | null>(
     null
   );
+
+  useEffect(() => {
+    if (!busy) {
+      setElapsedSec(0);
+      return;
+    }
+    const started = Date.now();
+    const timer = setInterval(() => {
+      setElapsedSec(Math.floor((Date.now() - started) / 1000));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [busy]);
 
   function syncLocalForm(p: UserProfile) {
     setForm(p);
@@ -268,9 +281,20 @@ export function ProfileView({
       </div>
 
       {busy && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-sm">
-          <Loader2 className="w-4 h-4 animate-spin shrink-0 text-indigo-600" />
-          <span>{busy}</span>
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-sm">
+          <Loader2 className="w-4 h-4 animate-spin shrink-0 text-indigo-600 mt-0.5" />
+          <div className="space-y-0.5">
+            <div className="font-medium">
+              {busy}{" "}
+              <span className="tabular-nums text-indigo-700 font-semibold">
+                ({elapsedSec}s)
+              </span>
+            </div>
+            <div className="text-xs text-indigo-700/90">
+              Local Ollama (`llama3.1:latest`) typically takes 40–120s for a detailed resume. For
+              2–5s speed, switch to a free Google Gemini API key in Settings.
+            </div>
+          </div>
         </div>
       )}
       {message && (

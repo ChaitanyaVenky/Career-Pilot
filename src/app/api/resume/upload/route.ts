@@ -36,8 +36,9 @@ export async function POST(request: Request) {
     let parseWarning = "";
     try {
       const aiParsed = await callAIJson<Partial<UserProfile>>({
+        action: "resume_parse",
         system: PARSE_RESUME_SYSTEM,
-        prompt: `RESUME TEXT:\n${extractedText.slice(0, 14000)}`,
+        prompt: `RESUME TEXT:\n${extractedText.slice(0, 12000)}`,
       });
       parsedProfile = {
         ...EMPTY_PROFILE,
@@ -54,17 +55,34 @@ export async function POST(request: Request) {
       parseWarning = `AI parsing failed (${err instanceof Error ? err.message : "unknown"}). Raw text was saved so you can review or retry.`;
     }
 
-    // Step 2: Evaluate resume immediately so user sees required changes right away
+    // Step 2: Evaluate resume using compact structured profile (avoids duplicating raw text + exceeding local Ollama context)
     let evaluation: ResumeEvaluation | null = null;
     if (!parseWarning) {
       try {
-        const aiEval = await callAIJson<Omit<ResumeEvaluation, "evaluatedAt">>({
+        const compactProfile = {
+          fullName: parsedProfile.fullName,
+          headline: parsedProfile.headline,
+          location: parsedProfile.location,
+          summary: parsedProfile.summary?.slice(0, 800),
+          skills: parsedProfile.skills.slice(0, 40),
+          experience: parsedProfile.experience.slice(0, 6).map((e) => ({
+            company: e.company,
+            role: e.role,
+            dates: `${e.startDate} - ${e.current ? "Present" : e.endDate}`,
+            bullets: (e.bullets || []).slice(0, 6),
+          })),
+          education: parsedProfile.education.slice(0, 3),
+          projectsCount: parsedProfile.projects.length,
+          projectSample: parsedProfile.projects.slice(0, 5).map((p) => ({
+            name: p.name,
+            technologies: (p.technologies || []).slice(0, 8),
+          })),
+          certificationsCount: parsedProfile.certifications.length,
+        };
+        const aiEval = await callAIJson<Partial<ResumeEvaluation>>({
+          action: "resume_evaluate",
           system: EVALUATE_RESUME_SYSTEM,
-          prompt: `RAW RESUME TEXT:\n${extractedText.slice(0, 10000)}\n\nPARSED PROFILE:\n${JSON.stringify(
-            parsedProfile,
-            null,
-            2
-          )}`,
+          prompt: `CANDIDATE PROFILE (JSON):\n${JSON.stringify(compactProfile)}`,
         });
         evaluation = {
           overallScore: Number(aiEval.overallScore ?? 70),

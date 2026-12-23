@@ -126,38 +126,52 @@ async function callOllama(
   const baseUrl = (settings.ollamaUrl || "http://localhost:11434").replace(/\/$/, "");
   const model = settings.ollamaModel || "llama3.1:latest";
 
-  const res = await fetch(`${baseUrl}/api/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model,
-      stream: false,
-      format: jsonMode ? "json" : undefined,
-      options: { temperature, num_ctx: 8192 },
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: prompt },
-      ],
-    }),
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 180_000);
+  try {
+    const res = await fetch(`${baseUrl}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model,
+        stream: false,
+        format: jsonMode ? "json" : undefined,
+        options: { temperature, num_ctx: 8192 },
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: prompt },
+        ],
+      }),
+    });
 
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(
-      `Ollama error (${res.status}): ${text || "Make sure Ollama is running locally (ollama serve)."}`
-    );
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(
+        `Ollama error (${res.status}): ${text || "Make sure Ollama is running locally (ollama serve)."}`
+      );
+    }
+    const data = (await res.json()) as {
+      message?: { content?: string };
+      prompt_eval_count?: number;
+      eval_count?: number;
+    };
+    return {
+      text: data.message?.content?.trim() || "",
+      promptTokens: Number(data.prompt_eval_count || 0),
+      completionTokens: Number(data.eval_count || 0),
+      model,
+    };
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new Error(
+        `Ollama request timed out after 3 minutes (${model}). Try a smaller model like llama3.2:3b or switch to a free Google Gemini API key for 2–5s responses.`
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeout);
   }
-  const data = (await res.json()) as {
-    message?: { content?: string };
-    prompt_eval_count?: number;
-    eval_count?: number;
-  };
-  return {
-    text: data.message?.content?.trim() || "",
-    promptTokens: Number(data.prompt_eval_count || 0),
-    completionTokens: Number(data.eval_count || 0),
-    model,
-  };
 }
 
 async function callGemini(

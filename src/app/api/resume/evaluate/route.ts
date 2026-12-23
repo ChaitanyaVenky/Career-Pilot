@@ -16,11 +16,42 @@ export async function POST() {
       );
     }
 
-    const aiEval = await callAIJson<Omit<ResumeEvaluation, "evaluatedAt">>({
+    const hasStructured =
+      profile.experience.length > 0 || profile.skills.length > 0 || profile.projects.length > 0;
+    const compactPrompt = hasStructured
+      ? `CANDIDATE PROFILE (JSON):\n${JSON.stringify({
+          fullName: profile.fullName,
+          headline: profile.headline,
+          location: profile.location,
+          summary: profile.summary?.slice(0, 800),
+          skills: profile.skills.slice(0, 40),
+          experience: profile.experience.slice(0, 6).map((e) => ({
+            company: e.company,
+            role: e.role,
+            dates: `${e.startDate} - ${e.current ? "Present" : e.endDate}`,
+            bullets: (e.bullets || []).slice(0, 6),
+          })),
+          education: profile.education.slice(0, 3),
+          projectsCount: profile.projects.length,
+          projectSample: profile.projects.slice(0, 5).map((p) => ({
+            name: p.name,
+            technologies: (p.technologies || []).slice(0, 8),
+          })),
+          certificationsCount: profile.certifications.length,
+          targetRoles: prefs.targetRoles,
+          workMode: prefs.workMode,
+          locations: prefs.locations,
+        })}`
+      : `${buildProfilePrompt(profile, prefs)}${
+          profile.rawResumeText
+            ? `\n\nORIGINAL RESUME TEXT:\n${profile.rawResumeText.slice(0, 6000)}`
+            : ""
+        }`;
+
+    const aiEval = await callAIJson<Partial<ResumeEvaluation>>({
+      action: "resume_evaluate",
       system: EVALUATE_RESUME_SYSTEM,
-      prompt: `${buildProfilePrompt(profile, prefs)}${
-        profile.rawResumeText ? `\n\nORIGINAL RESUME TEXT:\n${profile.rawResumeText.slice(0, 6000)}` : ""
-      }`,
+      prompt: compactPrompt,
     });
 
     const evaluation: ResumeEvaluation = {
