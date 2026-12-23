@@ -24,15 +24,35 @@ export async function POST(
       );
     }
 
-    const aiRes = await callAIJson<Omit<JobEvaluation, "evaluatedAt">>({
+    const aiRes = await callAIJson<Partial<Omit<JobEvaluation, "evaluatedAt">>>({
+      action: "job_evaluate",
       system: EVALUATE_JOB_FIT_SYSTEM,
       prompt: `${buildProfilePrompt(profile, preferences)}\n\n${buildJobPrompt(job)}`,
     });
 
+    const tierScore = Math.max(1, Math.min(5, Number(aiRes.tierScore ?? 3)));
+    const allowedRecs: JobEvaluation["recommendation"][] = [
+      "Apply Now",
+      "Tailor & Apply",
+      "Worth Considering",
+      "Skip",
+    ];
+    const recommendation: JobEvaluation["recommendation"] = allowedRecs.includes(
+      aiRes.recommendation as JobEvaluation["recommendation"]
+    )
+      ? (aiRes.recommendation as JobEvaluation["recommendation"])
+      : tierScore >= 4.5
+      ? "Apply Now"
+      : tierScore >= 3.5
+      ? "Tailor & Apply"
+      : tierScore >= 2.5
+      ? "Worth Considering"
+      : "Skip";
+
     const evaluation: JobEvaluation = {
-      tierScore: Math.max(1, Math.min(5, Number(aiRes.tierScore ?? 3))),
+      tierScore,
       matchPercent: Math.max(0, Math.min(100, Math.round(Number(aiRes.matchPercent ?? 60)))),
-      recommendation: aiRes.recommendation || "Worth Considering",
+      recommendation,
       summary: aiRes.summary || "",
       matchedSkills: Array.isArray(aiRes.matchedSkills) ? aiRes.matchedSkills : [],
       missingSkills: Array.isArray(aiRes.missingSkills) ? aiRes.missingSkills : [],

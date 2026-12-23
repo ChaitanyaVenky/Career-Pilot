@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callAIJson } from "@/lib/ai";
+import { callAI, callAIJson } from "@/lib/ai";
 import { runDeterministicAtsCheck } from "@/lib/ats";
 import {
   getJobById,
@@ -51,6 +51,7 @@ export async function POST(
 
     // Pass 1: Fact-grounded tailored resume + cover letter + email + "How to Apply" playbook
     const tailored = await callAIJson<TailorResponse>({
+      action: "tailor_application",
       system: TAILOR_APPLICATION_SYSTEM,
       prompt: `${buildProfilePrompt(profile, preferences)}\n\n${buildJobPrompt(job)}`,
     });
@@ -84,13 +85,31 @@ export async function POST(
     // Pass 2: Deterministic ATS keyword coverage & fact-verification check (career-ops style)
     const atsReport = runDeterministicAtsCheck(job.description, normalizedResume, profile);
 
+    // Guarantee a tailored cover letter even if a smaller local model omitted it in the large JSON
+    let coverLetter = (tailored.coverLetter || "").trim();
+    if (coverLetter.length < 60) {
+      try {
+        coverLetter = (
+          await callAI({
+            action: "cover_letter",
+            system:
+              "Write a concise, human-sounding, strictly fact-grounded cover letter (220-300 words, no cliches, no placeholder brackets). Output ONLY the cover letter text.",
+            prompt: `${buildProfilePrompt(profile, preferences)}\n\n${buildJobPrompt(job)}`,
+          })
+        ).trim();
+      } catch {
+        coverLetter = `Dear ${job.company} Hiring Team,\n\nI am writing to express my interest in the ${job.title} role. With my background as ${profile.headline || "a software engineer"} and hands-on experience in ${profile.skills.slice(0, 6).join(", ")}, I am excited about the opportunity to contribute to your team.\n\nBest regards,\n${profile.fullName}`;
+      }
+    }
+
     // Pass 3: Secondary Reviewer Agent critique loop (ai-job-search style)
     let reviewerCritique: ReviewerCritique | null = null;
     if (runReviewer) {
       try {
         const critique = await callAIJson<ReviewerCritique>({
+          action: "reviewer_critique",
           system: REVIEWER_AGENT_SYSTEM,
-          prompt: buildReviewerPrompt(profile, job, normalizedResume, tailored.coverLetter || ""),
+          prompt: buildReviewerPrompt(profile, job, normalizedResume, coverLetter),
         });
         reviewerCritique = {
           score: Number(critique.score ?? 80),
@@ -104,33 +123,54 @@ export async function POST(
       }
     }
 
-    const applyGuide: ApplyGuide = tailored.applyGuide || {
+    const rawGuide = tailored.applyGuide;
+    const applyMethod: ApplyGuide["applyMethod"] = job.applyEmail
+      ? "direct_email"
+      : job.url
+      ? "ats_portal"
+      : "manual_outreach";
+
+    const applyGuide: ApplyGuide = {
       canApplyByEmail: Boolean(job.applyEmail),
-      applyMethod: job.applyEmail ? "direct_email" : "ats_portal",
-      portalName: job.source || "Company Portal",
-      steps: [
-        job.url
-          ? `Open the official job posting at ${job.url}`
-          : "Navigate to the company careers page",
-        "Export your tailored resume as PDF and attach it along with the cover letter.",
-        "Use the pre-drafted screening answers and recruiter outreach below to boost your response rate.",
-      ],
-      screeningAnswers: [],
-      recruiterOutreach: "",
-      tipsToStandOut: [],
+      applyMethod,
+      portalName:
+        rawGuide?.portalName ||
+        (job.source ? job.source.split(":")[0].toUpperCase() : "Company Portal"),
+      steps:
+        Array.isArray(rawGuide?.steps) && rawGuide.steps.length > 0
+          ? rawGuide.steps
+          : [
+              job.url
+                ? `Open the official job posting at ${job.url}`
+                : "Navigate to the company careers page",
+              "Export your tailored resume as PDF and attach it along with the cover letter.",
+              "Use the pre-drafted screening answers and recruiter outreach below to boost your response rate.",
+            ],
+      screeningAnswers:
+        Array.isArray(rawGuide?.screeningAnswers) && rawGuide.screeningAnswers.length > 0
+          ? rawGuide.screeningAnswers
+          : [
+              {
+                question: `Why do you want to join ${job.company}?`,
+                answer: `My background in ${profile.skills.slice(0, 5).join(", ")} aligns closely with the ${job.title} role at ${job.company}.`,
+              },
+              {
+                question: "Availability & notice period",
+                answer: preferences.noticePeriod || "Immediate / 30 days",
+              },
+            ],
+      recruiterOutreach: rawGuide?.recruiterOutreach || "",
+      tipsToStandOut: Array.isArray(rawGuide?.tipsToStandOut) ? rawGuide.tipsToStandOut : [],
     };
-    if (job.applyEmail) {
-      applyGuide.canApplyByEmail = true;
-    }
 
     const application = upsertApplication(job.id, {
       tailoredResume: normalizedResume,
       atsReport,
       reviewerCritique,
-      coverLetter: tailored.coverLetter || "",
+      coverLetter,
       applicationEmailSubject:
         tailored.applicationEmailSubject || `Application: ${job.title} — ${profile.fullName}`,
-      applicationEmailBody: tailored.applicationEmailBody || tailored.coverLetter || "",
+      applicationEmailBody: tailored.applicationEmailBody || coverLetter,
       applyGuide,
     });
 

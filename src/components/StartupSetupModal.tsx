@@ -249,6 +249,55 @@ export function StartupSetupModal({
             {error && <p className="text-xs text-rose-600">{error}</p>}
           </div>
 
+          {/* Live Per-Transaction Token Usage Log (Desktop + Android APK) */}
+          {status.tokenUsage.recentLogs && status.tokenUsage.recentLogs.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                  <Zap className="w-4 h-4 text-emerald-600" />
+                  Live Token Consumption Log
+                </h3>
+                <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
+                  {status.tokenUsage.totalCalls} calls ·{" "}
+                  {status.tokenUsage.totalTokens.toLocaleString()} total tokens ·{" "}
+                  {status.tokenUsage.totalCostUsd === 0
+                    ? "$0.00 (Free Local)"
+                    : `$${status.tokenUsage.totalCostUsd.toFixed(5)}`}
+                </span>
+              </div>
+              <div className="rounded-xl border border-slate-200 overflow-x-auto">
+                <table className="w-full text-left text-[11px]">
+                  <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <tr>
+                      <th className="py-1.5 px-2.5">Action</th>
+                      <th className="py-1.5 px-2.5">Model</th>
+                      <th className="py-1.5 px-2.5">Tokens</th>
+                      <th className="py-1.5 px-2.5">Time</th>
+                      <th className="py-1.5 px-2.5">Cost</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {status.tokenUsage.recentLogs.map((log) => (
+                      <tr key={log.id}>
+                        <td className="py-1.5 px-2.5 font-medium text-slate-800">{log.action}</td>
+                        <td className="py-1.5 px-2.5 text-slate-600">{log.model}</td>
+                        <td className="py-1.5 px-2.5 tabular-nums font-semibold text-indigo-700">
+                          {log.totalTokens.toLocaleString()}
+                        </td>
+                        <td className="py-1.5 px-2.5 tabular-nums text-slate-600">
+                          {(log.durationMs / 1000).toFixed(1)}s
+                        </td>
+                        <td className="py-1.5 px-2.5 tabular-nums text-emerald-700">
+                          {log.isFreeLocal ? "Free" : `$${log.estimatedCostUsd.toFixed(5)}`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           {/* Transparent Token & Speed Estimator */}
           <div className="space-y-2">
             <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">

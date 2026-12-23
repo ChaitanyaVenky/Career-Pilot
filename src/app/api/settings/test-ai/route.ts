@@ -5,6 +5,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
     const reply = await callAI({
+      action: "test_ai",
       system: "You are a connectivity test. Reply with exactly: OK",
       prompt: "Say OK",
       temperature: 0,

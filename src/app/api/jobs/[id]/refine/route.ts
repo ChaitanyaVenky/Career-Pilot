@@ -40,6 +40,7 @@ export async function POST(
       tailoredResume: TailoredResume;
       coverLetter: string;
     }>({
+      action: "refine_chat",
       system: REFINE_CHAT_SYSTEM,
       prompt: `${buildProfilePrompt(profile)}\n\n${buildJobPrompt(job)}\n\nCURRENT TAILORED RESUME:\n${JSON.stringify(
         app.tailoredResume,

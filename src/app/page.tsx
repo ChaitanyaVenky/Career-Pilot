@@ -294,13 +294,25 @@ export default function HomePage() {
           </div>
           <span className="font-bold text-slate-900 text-sm">CareerPilot</span>
         </div>
-        <button
-          onClick={() => setTab("settings")}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-medium text-emerald-800"
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-          {settings.aiProvider === "ollama" ? "Ollama Free" : settings.aiProvider.toUpperCase()}
-        </button>
+        <div className="flex items-center gap-1.5">
+          {systemStatus && (
+            <button
+              onClick={() => setShowSetupModal(true)}
+              className="flex items-center gap-1 px-2 py-1 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-semibold text-amber-800 tabular-nums"
+              title="Token usage & system check"
+            >
+              <Zap className="w-3 h-3 text-amber-500" />
+              {systemStatus.tokenUsage.todayTokens.toLocaleString()}
+            </button>
+          )}
+          <button
+            onClick={() => setTab("settings")}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-medium text-emerald-800"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            {settings.aiProvider === "ollama" ? "Ollama Free" : settings.aiProvider.toUpperCase()}
+          </button>
+        </div>
       </header>
 
       {/* Main Fluid Canvas */}

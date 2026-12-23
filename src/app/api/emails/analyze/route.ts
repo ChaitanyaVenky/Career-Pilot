@@ -36,6 +36,7 @@ export async function POST(request: Request) {
       nextSteps: string[];
       draftedReply: string;
     }>({
+      action: "email_analyze",
       system: ANALYZE_EMAIL_SYSTEM,
       prompt: `${buildProfilePrompt(profile)}\n\n${
         job ? `ASSOCIATED JOB: ${job.title} at ${job.company}\n\n` : ""
@@ -46,6 +47,9 @@ export async function POST(request: Request) {
       ? (aiRes.suggestedStatus as JobStatus)
       : "applied";
 
+    const rawClass = String(aiRes.classification || "Other").trim();
+    const classification = rawClass.includes("|") ? rawClass.split("|")[0].trim() : rawClass;
+
     const log = createEmailLog({
       jobId,
       direction: "inbound",
@@ -53,7 +57,7 @@ export async function POST(request: Request) {
       toEmail: profile.email || "",
       subject,
       body: emailBody,
-      classification: aiRes.classification || "Other",
+      classification,
       suggestedStatus,
       nextSteps: Array.isArray(aiRes.nextSteps) ? aiRes.nextSteps : [],
       draftedReply: aiRes.draftedReply || "",

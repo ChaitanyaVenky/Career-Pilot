@@ -39,6 +39,16 @@ function stripHtml(html: string): string {
     .trim();
 }
 
+function matchesQuery(title: string, companyOrSlug: string, desc: string, terms: string[]): boolean {
+  if (terms.length === 0) return true;
+  const titleLower = title.toLowerCase();
+  const fullLower = `${title} ${companyOrSlug} ${desc}`.toLowerCase();
+  // Require at least one query term in the job TITLE, or ALL terms across the posting.
+  const hasTitleMatch = terms.some((t) => titleLower.includes(t));
+  if (hasTitleMatch) return true;
+  return terms.every((t) => fullLower.includes(t));
+}
+
 function extractEmail(text: string): string {
   const match = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
   return match ? match[0] : "";
@@ -100,11 +110,9 @@ async function searchArbeitnow(query: string, limit: number): Promise<Discovered
     .split(/\s+/)
     .filter((t) => t.length > 1);
 
-  const filtered = (data.data || []).filter((j) => {
-    if (terms.length === 0) return true;
-    const hay = `${j.title} ${j.company_name} ${j.description}`.toLowerCase();
-    return terms.some((t) => hay.includes(t));
-  });
+  const filtered = (data.data || []).filter((j) =>
+    matchesQuery(j.title, j.company_name, j.description || "", terms)
+  );
 
   return filtered.slice(0, limit).map((j) => {
     const desc = stripHtml(j.description || "");
@@ -149,11 +157,9 @@ async function searchHimalayas(query: string, limit: number): Promise<Discovered
     .split(/\s+/)
     .filter((t) => t.length > 1);
 
-  const filtered = (data.jobs || []).filter((j) => {
-    if (terms.length === 0) return true;
-    const hay = `${j.title} ${j.companyName} ${j.description || ""}`.toLowerCase();
-    return terms.some((t) => hay.includes(t));
-  });
+  const filtered = (data.jobs || []).filter((j) =>
+    matchesQuery(j.title, j.companyName, j.description || "", terms)
+  );
 
   return filtered.slice(0, limit).map((j, idx) => {
     const desc = stripHtml(j.description || "");
@@ -214,8 +220,7 @@ async function searchPublicAtsBoards(query: string, limit: number): Promise<Disc
         };
         for (const j of data.jobs || []) {
           const desc = stripHtml(j.content || "");
-          const hay = `${j.title} ${slug} ${desc}`.toLowerCase();
-          if (terms.length === 0 || terms.some((t) => hay.includes(t))) {
+          if (matchesQuery(j.title, slug, desc, terms)) {
             results.push({
               externalId: `greenhouse:${slug}:${j.id}`,
               title: j.title,
@@ -246,8 +251,7 @@ async function searchPublicAtsBoards(query: string, limit: number): Promise<Disc
         }[];
         for (const j of list || []) {
           const desc = j.descriptionPlain || "";
-          const hay = `${j.text} ${slug} ${desc}`.toLowerCase();
-          if (terms.length === 0 || terms.some((t) => hay.includes(t))) {
+          if (matchesQuery(j.text, slug, desc, terms)) {
             results.push({
               externalId: `lever:${slug}:${j.id}`,
               title: j.text,
@@ -283,8 +287,7 @@ async function searchPublicAtsBoards(query: string, limit: number): Promise<Disc
         };
         for (const j of data.jobs || []) {
           const desc = j.descriptionPlain || "";
-          const hay = `${j.title} ${slug} ${desc}`.toLowerCase();
-          if (terms.length === 0 || terms.some((t) => hay.includes(t))) {
+          if (matchesQuery(j.title, slug, desc, terms)) {
             results.push({
               externalId: `ashby:${slug}:${j.id}`,
               title: j.title,
