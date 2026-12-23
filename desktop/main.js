@@ -79,6 +79,7 @@ async function createWindow() {
     minWidth: 960,
     minHeight: 680,
     title: "CareerPilot — AI Job Search & Resume Command Center",
+    icon: path.join(__dirname, "..", "build", "icon.png"),
     backgroundColor: "#F8FAFC",
     webPreferences: {
       nodeIntegration: false,

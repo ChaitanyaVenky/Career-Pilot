@@ -42,6 +42,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
       - name: Initialize Capacitor Android project
         working-directory: mobile
         run: |
@@ -50,6 +51,48 @@ jobs:
           npm install -D typescript
           npx cap add android
           npx cap sync android
+      - name: Apply CareerPilot Android app icons
+        working-directory: mobile
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          import os
+          src = Image.open("assets/icon.png").convert("RGBA")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          fg_sizes = {
+              "mipmap-mdpi": 108,
+              "mipmap-hdpi": 162,
+              "mipmap-xhdpi": 216,
+              "mipmap-xxhdpi": 324,
+              "mipmap-xxxhdpi": 432,
+          }
+          res_root = "android/app/src/main/res"
+          for folder, sz in sizes.items():
+              out_dir = os.path.join(res_root, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              # Square launcher icon
+              src.resize((sz, sz), Image.LANCZOS).save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+              # Round launcher icon
+              mask = Image.new("L", (sz, sz), 0)
+              ImageDraw.Draw(mask).ellipse([0, 0, sz - 1, sz - 1], fill=255)
+              rnd = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+              rnd.paste(src.resize((sz, sz), Image.LANCZOS), (0, 0), mask)
+              rnd.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
+              # Adaptive foreground icon (centered with safe padding)
+              fg_sz = fg_sizes[folder]
+              inner = int(fg_sz * 0.72)
+              fg = Image.new("RGBA", (fg_sz, fg_sz), (0, 0, 0, 0))
+              fg.paste(src.resize((inner, inner), Image.LANCZOS), ((fg_sz - inner) // 2, (fg_sz - inner) // 2))
+              fg.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
+          print("Applied CareerPilot Android launcher icons to all mipmap densities.")
+          PY
       - name: Build Android Debug APK
         working-directory: mobile/android
         run: |

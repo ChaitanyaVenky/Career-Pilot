@@ -2,8 +2,10 @@ appId: com.careerpilot.desktop
 productName: CareerPilot
 directories:
   output: dist-desktop
+  buildResources: build
 files:
   - desktop/main.js
+  - build/icon.png
   - package.json
 extraResources:
   - from: .next/standalone
@@ -18,6 +20,7 @@ extraResources:
   - from: public
     to: standalone/public
 win:
+  icon: build/icon.ico
   target:
     - portable
     - nsis
@@ -25,7 +28,10 @@ portable:
   artifactName: "${productName}-${version}-Windows-Portable.${ext}"
 nsis:
   artifactName: "${productName}-${version}-Windows-Setup.${ext}"
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
   oneClick: false
+  perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
