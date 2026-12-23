@@ -81,14 +81,11 @@ export function StartupSetupModal({
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                {isCloud
-                  ? "Welcome to CareerPilot Cloud (Vercel)"
-                  : "CareerPilot Local PC Setup & Hardware Check"}
+                CareerPilot — System Check & AI Setup
               </h2>
               <p className="text-xs text-slate-500">
-                {isCloud
-                  ? "Connect your own API key (free Gemini tier supported) & review token estimates before starting."
-                  : "Checked your PC specs and local Ollama server automatically."}
+                Local-first Windows EXE & Android companion. Check your PC specs, pick local Ollama
+                (free) or a cloud API key, and review token estimates.
               </p>
             </div>
           </div>
@@ -111,13 +108,20 @@ export function StartupSetupModal({
           >
             <div className="flex items-center gap-2 font-semibold text-sm">
               <Monitor className="w-4 h-4 shrink-0" />
-              {isCloud
-                ? "Cloud Mode Detected (Local Ollama Unavailable in Serverless)"
-                : status.ollama.reachable
+              {status.ollama.reachable
                 ? `Local Ollama Connected (${status.ollama.installedModels.join(", ") || "No model pulled yet"})`
-                : `PC Check: ${status.hardware.totalRamGb} GB RAM · ${status.hardware.cpuCores} CPU Threads`}
+                : `PC Detected: ${status.hardware.totalRamGb} GB RAM (${status.hardware.freeRamGb} GB free) · ${status.hardware.cpuCores} CPU Threads · ${status.hardware.arch}`}
             </div>
+            <p className="text-[11px] opacity-85">CPU: {status.hardware.cpuModel}</p>
             <p className="leading-relaxed">{status.hardware.suitabilityReason}</p>
+            {status.lanUrls && status.lanUrls.length > 0 && (
+              <p className="text-[11px] pt-1">
+                Android APK Connect URL (same Wi-Fi):{" "}
+                <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-800">
+                  {status.lanUrls[0]}
+                </code>
+              </p>
+            )}
             {!isCloud && !status.ollama.reachable && status.hardware.ollamaSuitable && (
               <div className="pt-1.5 flex flex-wrap items-center gap-2">
                 <a

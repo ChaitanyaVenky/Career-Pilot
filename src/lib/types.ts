@@ -284,11 +284,14 @@ export interface SystemStatus {
     totalRamGb: number;
     freeRamGb: number;
     cpuCores: number;
+    cpuModel: string;
+    arch: string;
     platform: string;
     ollamaSuitable: boolean;
     recommendedModel: string;
     suitabilityReason: string;
   };
+  lanUrls: string[];
   ollama: {
     reachable: boolean;
     url: string;

@@ -47,13 +47,13 @@
         line-height: 1.5;
       }
       .notice {
-        background: #fffbeb;
-        border: 1px solid #fde68a;
-        color: #92400e;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        color: #334155;
         border-radius: 12px;
         padding: 12px;
         font-size: 12px;
-        line-height: 1.5;
+        line-height: 1.55;
         margin-bottom: 16px;
       }
       label {
@@ -82,34 +82,35 @@
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
-        margin-bottom: 8px;
       }
-      .btn-secondary {
-        background: #f1f5f9;
-        color: #0f172a;
-        border: 1px solid #e2e8f0;
+      .hint {
+        margin-top: 12px;
+        font-size: 11px;
+        color: #64748b;
+        line-height: 1.45;
       }
     </style>
   </head>
   <body>
     <div class="card">
       <span class="badge">CareerPilot Android Companion</span>
-      <h1>Connect Your CareerPilot Engine</h1>
+      <h1>Connect to Your Windows PC</h1>
       <div class="notice">
-        <strong>How Mobile Mode Works:</strong><br />
-        • <strong>Free PC Bridge (Ollama):</strong> Connect to your Windows PC running CareerPilot
-        (.exe or local server). All AI operations run through <strong>Ollama on your PC</strong> —
-        your PC must stay online on the same Wi-Fi (or Tailscale).<br />
-        • <strong>Cloud Mode (Anywhere):</strong> Connect to
-        <strong>https://careerpilot-one.vercel.app</strong> and use your own Gemini/OpenAI/Claude
-        API key without needing your PC online.
+        <strong>How the APK Works (No Cloud Required):</strong><br />
+        1. Open <strong>CareerPilot</strong> (Windows <code>.exe</code>) on your PC.<br />
+        2. On the PC dashboard, copy the <strong>Android APK Connect URL</strong> (example:
+        <code>http://192.168.1.10:3847</code>).<br />
+        3. Make sure your phone and PC are on the <strong>same Wi-Fi</strong> (or Tailscale), then
+        paste the URL below and tap Connect.<br />
+        4. All your SQLite data, resume, jobs, and AI (local Ollama or your API key) stay on your PC.
       </div>
-      <label for="url">CareerPilot Server URL</label>
-      <input id="url" type="url" placeholder="http://192.168.0.7:3000" />
+      <label for="url">CareerPilot PC URL</label>
+      <input id="url" type="url" placeholder="http://192.168.1.10:3847" />
       <button id="connectBtn" class="btn">Connect & Open CareerPilot</button>
-      <button id="cloudBtn" class="btn btn-secondary">
-        Use Cloud App (careerpilot-one.vercel.app)
-      </button>
+      <p class="hint">
+        Your last connected URL is saved automatically. If Windows Firewall asks for permission when
+        opening CareerPilot.exe, allow Private Networks so your phone can reach port 3847.
+      </p>
     </div>
     <script>
       const input = document.getElementById("url");
@@ -124,9 +125,6 @@
       }
 
       document.getElementById("connectBtn").addEventListener("click", () => go(input.value));
-      document
-        .getElementById("cloudBtn")
-        .addEventListener("click", () => go("https://careerpilot-one.vercel.app"));
     </script>
   </body>
 </html>

@@ -6,15 +6,19 @@ import {
   Briefcase,
   Check,
   CheckCircle2,
+  Cpu,
   FileText,
   FileUp,
   Home,
+  KeyRound,
   Loader2,
   MailCheck,
+  Monitor,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   Settings,
+  Smartphone,
   Sparkles,
   Wand2,
   Zap,
@@ -451,6 +455,134 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
+
+            {/* Always-Visible System Requirements, AI Setup & EXE/APK Guide */}
+            {systemStatus && (
+              <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                      <Monitor className="w-4 h-4 text-indigo-600" />
+                      System Requirements, AI Setup & Device Guide
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Shown on every load — everything needed to run CareerPilot locally on your PC
+                      (EXE) and connect your phone (APK), with no cloud hosting required.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full border ${
+                        systemStatus.aiReady
+                          ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                          : "bg-amber-50 text-amber-800 border-amber-200"
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          systemStatus.aiReady ? "bg-emerald-500" : "bg-amber-500"
+                        }`}
+                      />
+                      {systemStatus.aiReady ? "AI Ready" : "AI Setup Needed"}
+                    </span>
+                    <button
+                      onClick={() => setShowSetupModal(true)}
+                      className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition"
+                    >
+                      Configure AI / Token Guide
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  {/* Your PC Detected */}
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                      <Cpu className="w-3.5 h-3.5 text-indigo-600" />
+                      Your PC Detected
+                    </div>
+                    <div className="text-slate-700 font-medium truncate" title={systemStatus.hardware.cpuModel}>
+                      {systemStatus.hardware.cpuModel}
+                    </div>
+                    <div className="text-slate-600 tabular-nums">
+                      {systemStatus.hardware.cpuCores} Threads · {systemStatus.hardware.totalRamGb} GB RAM (
+                      {systemStatus.hardware.freeRamGb} GB free) · {systemStatus.hardware.arch}
+                    </div>
+                    <div className={systemStatus.hardware.ollamaSuitable ? "text-emerald-700 font-medium" : "text-amber-700 font-medium"}>
+                      {systemStatus.hardware.ollamaSuitable
+                        ? `Ollama OK → ${systemStatus.hardware.recommendedModel}`
+                        : "Use Cloud API Key (low RAM)"}
+                    </div>
+                  </div>
+
+                  {/* Option 1: Free Local AI (Ollama) */}
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      Option 1: Free Local AI (Ollama)
+                    </div>
+                    <div className="text-slate-600">
+                      <strong>Min:</strong> 8 GB RAM, 4+ CPU cores (<code>llama3.2:3b</code>)
+                    </div>
+                    <div className="text-slate-600">
+                      <strong>Best:</strong> 16 GB+ RAM, 8+ cores (<code>llama3.1:latest</code>)
+                    </div>
+                    <div className="text-slate-500">
+                      Status:{" "}
+                      <strong className={systemStatus.ollama.reachable ? "text-emerald-700" : "text-slate-700"}>
+                        {systemStatus.ollama.reachable
+                          ? `Connected (${systemStatus.ollama.installedModels.length} model${
+                              systemStatus.ollama.installedModels.length === 1 ? "" : "s"
+                            })`
+                          : "Not running locally"}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {/* Option 2: Cloud API Key */}
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                      <KeyRound className="w-3.5 h-3.5 text-amber-600" />
+                      Option 2: API Key (Any PC)
+                    </div>
+                    <div className="text-slate-600">
+                      Works on any PC with low RAM or no GPU. Fastest response (1–5s per action).
+                    </div>
+                    <div className="text-slate-600">
+                      Supports <strong>Gemini (free tier)</strong>, OpenAI, Anthropic, OpenRouter.
+                    </div>
+                    <button
+                      onClick={() => setTab("settings")}
+                      className="text-indigo-600 font-semibold hover:underline"
+                    >
+                      Add or change API key →
+                    </button>
+                  </div>
+
+                  {/* Windows EXE + Android APK */}
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                      <Smartphone className="w-3.5 h-3.5 text-indigo-600" />
+                      Windows EXE + Android APK
+                    </div>
+                    <div className="text-slate-600">
+                      No cloud server needed. Keep the Windows EXE open on the same Wi-Fi to use the
+                      Android APK.
+                    </div>
+                    {systemStatus.lanUrls && systemStatus.lanUrls.length > 0 ? (
+                      <div className="text-slate-700">
+                        APK URL:{" "}
+                        <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[11px]">
+                          {systemStatus.lanUrls[0]}
+                        </code>
+                      </div>
+                    ) : (
+                      <div className="text-slate-500">Connect Wi-Fi to show LAN URL for APK.</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Split Main Workspace: Left (~65%) Recommended Jobs | Right (~35%) Quick Resume Health */}
             <div className="grid lg:grid-cols-12 gap-6 items-start">

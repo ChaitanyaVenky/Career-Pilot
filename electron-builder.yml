@@ -21,4 +21,9 @@ portable:
 nsis:
   artifactName: "${productName}-${version}-Windows-Setup.${ext}"
   oneClick: false
+  perMachine: false
   allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: CareerPilot
+  uninstallDisplayName: CareerPilot

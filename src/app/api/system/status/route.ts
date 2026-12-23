@@ -9,7 +9,23 @@ export async function GET() {
   const isVercel = Boolean(process.env.VERCEL);
   const totalRamGb = Number((os.totalmem() / 1024 ** 3).toFixed(1));
   const freeRamGb = Number((os.freemem() / 1024 ** 3).toFixed(1));
-  const cpuCores = os.cpus()?.length || 4;
+  const cpus = os.cpus() || [];
+  const cpuCores = cpus.length || 4;
+  const cpuModel = cpus[0]?.model?.trim() || "Unknown CPU";
+  const arch = os.arch();
+  const port = process.env.CAREERPILOT_PORT || process.env.PORT || "3847";
+
+  const lanUrls: string[] = [];
+  if (!isVercel) {
+    const nets = os.networkInterfaces();
+    for (const entries of Object.values(nets)) {
+      for (const info of entries || []) {
+        if (info.family === "IPv4" && !info.internal) {
+          lanUrls.push(`http://${info.address}:${port}`);
+        }
+      }
+    }
+  }
 
   // PC hardware suitability check for running local Ollama models
   let ollamaSuitable = false;
@@ -62,11 +78,14 @@ export async function GET() {
       totalRamGb,
       freeRamGb,
       cpuCores,
+      cpuModel,
+      arch,
       platform: os.platform(),
       ollamaSuitable,
       recommendedModel,
       suitabilityReason,
     },
+    lanUrls,
     ollama: {
       reachable: ollamaReachable,
       url: settings.ollamaUrl,

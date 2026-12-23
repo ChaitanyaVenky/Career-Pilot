@@ -4,6 +4,7 @@ const http = require("http");
 const { spawn } = require("child_process");
 
 const PORT = process.env.CAREERPILOT_PORT || 3847;
+const HOSTNAME = process.env.CAREERPILOT_HOST || "0.0.0.0";
 const SERVER_URL = `http://127.0.0.1:${PORT}`;
 let serverProcess = null;
 let mainWindow = null;
@@ -42,7 +43,8 @@ function startEmbeddedServer() {
       ...process.env,
       ELECTRON_RUN_AS_NODE: "1",
       PORT: String(PORT),
-      HOSTNAME: "127.0.0.1",
+      HOSTNAME,
+      CAREERPILOT_PORT: String(PORT),
       CAREERPILOT_DATA_DIR: userDataDir,
     },
     stdio: "pipe",
