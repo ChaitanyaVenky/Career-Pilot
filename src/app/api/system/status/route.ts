@@ -1,7 +1,7 @@
 import os from "node:os";
 import { NextResponse } from "next/server";
 import { listOllamaModels } from "@/lib/ai";
-import { getSettings, getTokenUsageSummary } from "@/lib/db";
+import { getSettings, getStorageInfo, getTokenUsageSummary } from "@/lib/db";
 import type { SystemStatus } from "@/lib/types";
 
 export async function GET() {
@@ -74,6 +74,7 @@ export async function GET() {
 
   const status: SystemStatus = {
     runtimeMode: isVercel ? "cloud_vercel" : "local_pc",
+    storage: getStorageInfo(),
     hardware: {
       totalRamGb,
       freeRamGb,

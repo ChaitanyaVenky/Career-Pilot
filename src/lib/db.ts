@@ -20,6 +20,14 @@ const DATA_DIR =
   (process.env.VERCEL ? "/tmp/careerpilot-data" : path.join(process.cwd(), "data"));
 const DB_PATH = path.join(DATA_DIR, "careerpilot.db");
 
+export function getStorageInfo() {
+  return {
+    dataDir: DATA_DIR,
+    dbPath: DB_PATH,
+    isPersistent: !process.env.VERCEL,
+  };
+}
+
 let dbInstance: DatabaseSync | null = null;
 
 export function getDb(): DatabaseSync {

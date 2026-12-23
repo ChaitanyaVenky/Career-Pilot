@@ -280,6 +280,11 @@ export interface TokenUsageSummary {
 
 export interface SystemStatus {
   runtimeMode: "cloud_vercel" | "local_pc";
+  storage: {
+    dataDir: string;
+    dbPath: string;
+    isPersistent: boolean;
+  };
   hardware: {
     totalRamGb: number;
     freeRamGb: number;

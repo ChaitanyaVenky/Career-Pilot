@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  AlertTriangle,
   ArrowRight,
   Briefcase,
   Check,
@@ -9,6 +10,7 @@ import {
   Cpu,
   FileText,
   FileUp,
+  HardDrive,
   Home,
   KeyRound,
   Loader2,
@@ -348,6 +350,45 @@ export default function HomePage() {
                 </button>
               </div>
             </div>
+
+            {/* Always-Visible Storage Persistence Notice (Vercel Ephemeral Warning vs Windows Local Folder) */}
+            {systemStatus && (
+              systemStatus.runtimeMode === "cloud_vercel" ? (
+                <div className="rounded-2xl bg-amber-50 border border-amber-300 p-4 flex items-start gap-3 text-xs text-amber-950">
+                  <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <div className="font-bold text-sm text-amber-900">
+                      Temporary Cloud Session — Your Data Is NOT Permanently Saved on Vercel
+                    </div>
+                    <p className="leading-relaxed">
+                      This web app runs on serverless cloud hosting (Vercel) without a persistent
+                      database. Any resume you upload, tailored cover letters, job history,
+                      application count, or API key you enter may be cleared on refresh/cold start.
+                      <strong> Download/export your tailored resume &amp; cover letter</strong>{" "}
+                      before closing this tab. For permanent local storage that remembers everything
+                      and resumes where you left off, use the{" "}
+                      <strong>Windows Desktop (.exe)</strong> app.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <HardDrive className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span className="truncate">
+                      <strong>Permanent Local Storage Active:</strong> All resumes, tailored cover
+                      letters, application counts &amp; settings are auto-saved on your PC at{" "}
+                      <code className="px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-emerald-900">
+                        {systemStatus.storage.dataDir}
+                      </code>
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-semibold text-emerald-800 shrink-0">
+                    Resumes where you left off
+                  </span>
+                </div>
+              )
+            )}
 
             {/* 4-Step Horizontal Progress Stepper */}
             <div className="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5">

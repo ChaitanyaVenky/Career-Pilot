@@ -2,10 +2,12 @@
 
 import React, { useState } from "react";
 import {
+  AlertTriangle,
   CheckCircle2,
   Cpu,
   CreditCard,
   ExternalLink,
+  HardDrive,
   KeyRound,
   Loader2,
   Monitor,
@@ -98,6 +100,41 @@ export function StartupSetupModal({
         </div>
 
         <div className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+          {/* Storage Persistence Notice */}
+          {isCloud ? (
+            <div className="p-3.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 text-xs flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <div className="font-bold text-amber-900">
+                  Web App Notice: Data Is Not Permanently Stored on Vercel
+                </div>
+                <p className="leading-relaxed">
+                  Uploaded resumes, tailored cover letters, application counts, and API keys are
+                  only held temporarily in this serverless session. Export your files before
+                  closing, or use the <strong>Windows Desktop (.exe)</strong> for permanent local
+                  storage that continues where you left off.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-950 text-xs flex items-start gap-2.5">
+              <HardDrive className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <div className="font-bold text-emerald-900">
+                  Permanent Windows Local Storage Enabled
+                </div>
+                <p className="leading-relaxed">
+                  Everything you upload or generate (resume, tailored cover letters, jobs, applied
+                  count, emails) is automatically saved to{" "}
+                  <code className="px-1 py-0.5 rounded bg-white border border-emerald-200">
+                    {status.storage.dataDir}
+                  </code>{" "}
+                  so you can resume anytime.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Hardware / Runtime Status Card */}
           <div
             className={`p-4 rounded-xl border text-xs space-y-1.5 ${
